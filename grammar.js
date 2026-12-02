@@ -13,6 +13,13 @@ function extra_immediate_tokens(except) {
   return extra_tokens(except).map((t) => token.immediate(t));
 }
 
+// A line ends at a line break, a comment, or the end of input. This is a function rather than a
+// rule: a rule that can match nothing leaves an empty node at the end of input, which older
+// tree-sitter runtimes abort on when reparsing.
+function eol($) {
+  return choice("\n", "\r\n", "\f", eof(), $.comment);
+}
+
 module.exports = grammar({
   name: "earthfile",
 
@@ -53,18 +60,23 @@ module.exports = grammar({
         field("org_name", $.identifier),
         token.immediate("/"),
         field("project_name", $.identifier),
-        $._eol,
+        eol($),
       ),
 
     target: ($) =>
-      seq(field("name", $.identifier), ":", $._eol, optional(seq($._indent, optional($.block), $._dedent))),
+      seq(
+        field("name", $.identifier),
+        ":",
+        eol($),
+        optional(seq($._indent, optional($.block), choice($._dedent, eof()))),
+      ),
 
     version_command: ($) =>
       seq(
         "VERSION",
         field("options", optional(alias($.version_options, $.options))),
         field("version", $.version_major_minor),
-        $._eol,
+        eol($),
       ),
     version_options: ($) => repeat1($.feature_flag),
 
@@ -75,7 +87,7 @@ module.exports = grammar({
         field("options", optional(alias($.arg_options, $.options))),
         field("name", $.variable),
         optional(seq("=", field("default_value", optional(alias($.string_with_spaces, $.string))))),
-        $._eol,
+        eol($),
       ),
     arg_options: ($) => repeat1(choice($.required, $.global, $.unknown_option)),
 
@@ -85,7 +97,7 @@ module.exports = grammar({
         field("options", optional(alias($.build_options, $.options))),
         choice($.target_ref, $.string),
         optional($.build_args),
-        $._eol,
+        eol($),
       ),
     build_options: ($) =>
       repeat1(
@@ -97,11 +109,11 @@ module.exports = grammar({
         "CACHE",
         field("options", optional(alias($.cache_options, $.options))),
         field("mount_point", $.string),
-        $._eol,
+        eol($),
       ),
     cache_options: ($) => repeat1(choice($.chmod, $.id, $.persist, $.sharing, $.unknown_option)),
 
-    cmd_command: ($) => seq("CMD", choice($.shell_fragment, $.string_array), $._eol),
+    cmd_command: ($) => seq("CMD", choice($.shell_fragment, $.string_array), eol($)),
 
     copy_command: ($) =>
       seq(
@@ -109,7 +121,7 @@ module.exports = grammar({
         field("options", optional(alias($.copy_options, $.options))),
         repeat1(field("src", choice($.target_artifact, $.target_artifact_build_args, $.string))),
         field("dest", $.string),
-        $._eol,
+        eol($),
       ),
     copy_options: ($) =>
       repeat1(
@@ -136,11 +148,11 @@ module.exports = grammar({
         field("options", optional(alias($.do_options, $.options))),
         choice(alias($.target_ref, $.function_ref), $.string),
         optional($.build_args),
-        $._eol,
+        eol($),
       ),
     do_options: ($) => repeat1(choice($.allow_privileged, $.pass_args, $.unknown_option)),
 
-    entrypoint_command: ($) => seq("ENTRYPOINT", choice($.shell_fragment, $.string_array), $._eol),
+    entrypoint_command: ($) => seq("ENTRYPOINT", choice($.shell_fragment, $.string_array), eol($)),
 
     env_command: ($) =>
       seq(
@@ -148,10 +160,10 @@ module.exports = grammar({
         field("key", $.variable),
         optional(token(prec(5, "="))),
         field("value", alias($.string_with_spaces, $.string)),
-        $._eol,
+        eol($),
       ),
 
-    expose_command: ($) => seq("EXPOSE", repeat($.string), $._eol),
+    expose_command: ($) => seq("EXPOSE", repeat($.string), eol($)),
 
     for_command: ($) =>
       seq(
@@ -160,10 +172,10 @@ module.exports = grammar({
         field("name", $.variable),
         "IN",
         field("values", $.strings),
-        $._eol,
+        eol($),
         optional($.block),
         "END",
-        $._eol,
+        eol($),
       ),
     for_options: ($) => repeat1(choice($.sep, $.privileged, $.ssh, $.no_cache, $.mount, $.secret, $.unknown_option)),
 
@@ -173,7 +185,7 @@ module.exports = grammar({
         field("options", optional(alias($.from_options, $.options))),
         choice($.target_ref, $.image_spec, $.string),
         optional($.build_args),
-        $._eol,
+        eol($),
       ),
     from_options: ($) => repeat1(choice($.platform, $.allow_privileged, $.pass_args, $.unknown_option)),
 
@@ -182,14 +194,14 @@ module.exports = grammar({
         "FROM DOCKERFILE",
         field("options", optional(alias($.from_dockerfile_options, $.options))),
         field("context", choice($.target_artifact, $.target_artifact_build_args, $.string)),
-        $._eol,
+        eol($),
       ),
     from_dockerfile_options: ($) =>
       repeat1(
         choice($.allow_privileged, $.docker_build_arg, $.docker_file, $.docker_target, $.platform, $.unknown_option),
       ),
 
-    function_command: ($) => seq(choice("FUNCTION", "COMMAND"), $._eol),
+    function_command: ($) => seq(choice("FUNCTION", "COMMAND"), eol($)),
 
     git_clone_command: ($) =>
       seq(
@@ -197,11 +209,11 @@ module.exports = grammar({
         field("options", optional(alias($.git_clone_options, $.options))),
         field("url", $.string),
         field("dest", $.string),
-        $._eol,
+        eol($),
       ),
     git_clone_options: ($) => repeat1(choice($.branch, $.keep_ts, $.unknown_option)),
 
-    host_command: ($) => seq("HOST", field("name", $.identifier), field("ip", $.string), $._eol),
+    host_command: ($) => seq("HOST", field("name", $.identifier), field("ip", $.string), eol($)),
 
     if_command: ($) =>
       seq(
@@ -210,7 +222,7 @@ module.exports = grammar({
         repeat(field("alternative", $.elif_block)),
         optional(field("alternative", $.else_block)),
         "END",
-        $._eol,
+        eol($),
       ),
 
     import_command: ($) =>
@@ -219,7 +231,7 @@ module.exports = grammar({
         field("options", optional(alias($.import_options, $.options))),
         choice($.earthfile_ref, $.string),
         optional(seq("AS", field("alias", $.identifier))),
-        $._eol,
+        eol($),
       ),
     import_options: ($) => repeat1(choice($.allow_privileged, $.unknown_option)),
 
@@ -229,12 +241,12 @@ module.exports = grammar({
         field("name", $.variable),
         token.immediate("="),
         field("value", alias($.string_with_spaces, $.string)),
-        $._eol,
+        eol($),
       ),
 
-    label_command: ($) => seq("LABEL", repeat($.label), $._eol),
+    label_command: ($) => seq("LABEL", repeat($.label), eol($)),
 
-    locally_command: ($) => seq("LOCALLY", $._eol),
+    locally_command: ($) => seq("LOCALLY", eol($)),
 
     run_command: ($) =>
       seq(
@@ -242,7 +254,7 @@ module.exports = grammar({
         field("options", optional(alias($.run_options, $.options))),
         optional(token(prec(5, "-- "))),
         field("command", choice($.string_array, $.shell_fragment)),
-        $._eol,
+        eol($),
       ),
     run_options: ($) =>
       repeat1(
@@ -270,7 +282,7 @@ module.exports = grammar({
         field("src", $.string),
         optional(field("dest", $.string)),
         optional(seq("AS LOCAL", field("local_dest", $.string))),
-        $._eol,
+        eol($),
       ),
     save_artifact_options: ($) =>
       repeat1(choice($.if_exists, $.force, $.keep_own, $.keep_ts, $.symlink_no_follow, $.unknown_option)),
@@ -280,7 +292,7 @@ module.exports = grammar({
         "SAVE IMAGE",
         field("options", optional(alias($.save_image_options, $.options))),
         optional(field("images", $.images)),
-        $._eol,
+        eol($),
       ),
     save_image_options: ($) =>
       repeat1(choice($.cache_from, $.cache_hint, $.push, $.without_earthly_labels, $.unknown_option)),
@@ -291,19 +303,19 @@ module.exports = grammar({
         field("name", $.variable),
         token.immediate("="),
         field("value", alias($.string_with_spaces, $.string)),
-        $._eol,
+        eol($),
       ),
 
     try_command: ($) =>
       seq(
         "TRY",
-        $._eol,
+        eol($),
         optional(field("body", $.block)),
         "FINALLY",
-        $._eol,
+        eol($),
         field("finally", optional(alias($.try_command_finally_block, $.block))),
         "END",
-        $._eol,
+        eol($),
       ),
     try_command_finally_block: ($) => repeat1($.save_artifact_command),
 
@@ -317,28 +329,28 @@ module.exports = grammar({
           ),
           $.string,
         ),
-        $._eol,
+        eol($),
       ),
 
-    volume_command: ($) => seq("VOLUME", choice($.string_array, repeat1($.string)), $._eol),
+    volume_command: ($) => seq("VOLUME", choice($.string_array, repeat1($.string)), eol($)),
 
-    wait_command: ($) => seq("WAIT", $._eol, optional($.block), "END", $._eol),
+    wait_command: ($) => seq("WAIT", eol($), optional($.block), "END", eol($)),
 
     with_docker_command: ($) =>
       seq(
         "WITH DOCKER",
         field("options", optional(alias($.with_docker_options, $.options))),
-        $._eol,
+        eol($),
         $.run_command,
         "END",
-        $._eol,
+        eol($),
       ),
     with_docker_options: ($) =>
       repeat1(
         choice($.allow_privileged, $.cache_id, $.compose, $.load, $.platform, $.pull, $.service, $.unknown_option),
       ),
 
-    workdir_command: ($) => seq("WORKDIR", $.string, $._eol),
+    workdir_command: ($) => seq("WORKDIR", $.string, eol($)),
 
     // code blocks
     block: ($) =>
@@ -382,7 +394,7 @@ module.exports = grammar({
       seq(
         field("options", optional(alias($._conditional_block_options, $.options))),
         field("condition", $.shell_fragment),
-        $._eol,
+        eol($),
         field("body", optional($.block)),
       ),
     _conditional_block_options: ($) =>
@@ -780,6 +792,5 @@ module.exports = grammar({
     line_continuation: (_) => token(prec(10, "\\\n")),
     comment: (_) => token(prec(10, /#[^\n]*(\n|\r\n|\f)/)),
     line_continuation_comment: (_) => token(prec(10, /\\(\s*#.*\n)+/)),
-    _eol: ($) => choice("\n", "\r\n", "\f", "\0", $.comment),
   },
 });
