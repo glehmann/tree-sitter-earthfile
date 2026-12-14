@@ -268,11 +268,15 @@
         "members": [
           {
             "type": "SYMBOL",
-            "name": "required"
+            "name": "description"
           },
           {
             "type": "SYMBOL",
             "name": "global"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "required"
           },
           {
             "type": "SYMBOL",
@@ -3667,6 +3671,49 @@
             "content": {
               "type": "STRING",
               "value": "--compose"
+            }
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": " "
+              }
+            },
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": "="
+              }
+            }
+          ]
+        },
+        {
+          "type": "FIELD",
+          "name": "value",
+          "content": {
+            "type": "SYMBOL",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    "description": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "TOKEN",
+          "content": {
+            "type": "PREC",
+            "value": 5,
+            "content": {
+              "type": "STRING",
+              "value": "--description"
             }
           }
         },

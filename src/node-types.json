@@ -490,6 +490,22 @@
     }
   },
   {
+    "type": "description",
+    "named": true,
+    "fields": {
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "do_command",
     "named": true,
     "fields": {
@@ -1481,6 +1497,10 @@
         },
         {
           "type": "compose",
+          "named": true
+        },
+        {
+          "type": "description",
           "named": true
         },
         {
@@ -2522,6 +2542,10 @@
   },
   {
     "type": "--compose",
+    "named": false
+  },
+  {
+    "type": "--description",
     "named": false
   },
   {

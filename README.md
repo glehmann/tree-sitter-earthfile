@@ -1,6 +1,7 @@
 # tree-sitter-earthfile
 
-[tree-sitter](https://tree-sitter.github.io/) grammar for [Earthfile](https://docs.earthly.dev/docs/earthfile).
+[tree-sitter](https://tree-sitter.github.io/) grammar for [Earthfile](https://docs.earthbuild.dev/docs/earthfile), the build
+file of [earthbuild](https://earthbuild.dev/) and [earthly](https://earthly.dev/).
 
 ![Screenshot of yage Earthfile in neovim](screenshot.jpg)
 

@@ -45,6 +45,40 @@ ARG --global foo
 
 
 ==================
+arg command description
+==================
+
+ARG --description="the name" foo
+ARG --required --description word bar
+ARG --description='single' --global baz
+
+---
+
+    (source_file
+      base_target: (block
+        (arg_command
+          options: (options
+            (description
+              value: (string
+                (double_quoted_string))))
+          name: (variable))
+        (arg_command
+          options: (options
+            (required)
+            (description
+              value: (string
+                (unquoted_string))))
+          name: (variable))
+        (arg_command
+          options: (options
+            (description
+              value: (string
+                (single_quoted_string)))
+            (global))
+          name: (variable))))
+
+
+==================
 arg command default value
 ==================
 

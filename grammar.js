@@ -77,7 +77,7 @@ module.exports = grammar({
         optional(seq("=", field("default_value", optional(alias($.string_with_spaces, $.string))))),
         $._eol,
       ),
-    arg_options: ($) => repeat1(choice($.required, $.global, $.unknown_option)),
+    arg_options: ($) => repeat1(choice($.description, $.global, $.required, $.unknown_option)),
 
     build_command: ($) =>
       seq(
@@ -531,6 +531,8 @@ module.exports = grammar({
       seq(token(prec(5, "--chown")), choice(token.immediate(" "), token.immediate("=")), field("value", $.string)),
     compose: ($) =>
       seq(token(prec(5, "--compose")), choice(token.immediate(" "), token.immediate("=")), field("value", $.string)),
+    description: ($) =>
+      seq(token(prec(5, "--description")), choice(token.immediate(" "), token.immediate("=")), field("value", $.string)),
     dir: (_) => token(prec(5, "--dir")),
     docker_build_arg: ($) =>
       seq(
