@@ -115,16 +115,8 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "FIELD",
-          "name": "name",
-          "content": {
-            "type": "SYMBOL",
-            "name": "identifier"
-          }
-        },
-        {
-          "type": "STRING",
-          "value": ":"
+          "type": "SYMBOL",
+          "name": "_target_header"
         },
         {
           "type": "SYMBOL",
@@ -162,6 +154,30 @@
               "type": "BLANK"
             }
           ]
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_eol"
+          }
+        }
+      ]
+    },
+    "_target_header": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "name",
+          "content": {
+            "type": "SYMBOL",
+            "name": "identifier"
+          }
+        },
+        {
+          "type": "STRING",
+          "value": ":"
         }
       ]
     },
@@ -3021,175 +3037,11 @@
       }
     },
     "_after_target": {
-      "type": "PREC_DYNAMIC",
+      "type": "PREC",
       "value": -1,
       "content": {
-        "type": "PREC_RIGHT",
-        "value": 0,
-        "content": {
-          "type": "REPEAT1",
-          "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "_eol"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "add_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "arg_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "build_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "cache_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "cmd_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "copy_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "do_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "entrypoint_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "env_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "expose_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "for_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "from_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "from_dockerfile_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "function_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "git_clone_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "healthcheck_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "host_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "if_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "import_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "let_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "label_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "locally_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "onbuild_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "pipeline_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "project_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "run_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "save_artifact_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "save_image_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "set_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "shell_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "stopsignal_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "trigger_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "try_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "user_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "volume_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "wait_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "with_docker_command"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "workdir_command"
-              }
-            ]
-          }
-        }
+        "type": "SYMBOL",
+        "name": "_top_block"
       }
     },
     "_conditional_block": {
@@ -7267,13 +7119,6 @@
     [
       "string_array",
       "unquoted_string"
-    ],
-    [
-      "source_file",
-      "_after_target"
-    ],
-    [
-      "_top_block"
     ],
     [
       "target_artifact"

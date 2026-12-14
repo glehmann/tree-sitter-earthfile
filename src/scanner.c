@@ -3,10 +3,8 @@
 
 // The scanner gives the layout of the lines to the grammar:
 //
-// - _eol ends a line. It consumes the line ending and the blank lines that
-//   follow, so that the grammar never sees an empty line. A line that only
-//   holds a comment still ends with an _eol: the grammar accepts it as an
-//   empty statement.
+// - _eol ends a line. A line that only holds a comment still ends with an
+//   _eol: the grammar accepts it as an empty statement.
 // - _indent and _dedent open and close the body of a target. Like in
 //   Earthly, a line is indented or not: the depth of the indentation does
 //   not matter. A comment line takes the indentation of the next line that
@@ -15,6 +13,13 @@
 // - _error_sentinel is never valid in the grammar. Tree-sitter marks every
 //   token as valid during error recovery, so a valid _error_sentinel tells
 //   the scanner that the parser is recovering from an error.
+//
+// The blank lines go to the _indent or _dedent that follows them, or else to
+// an _eol, so that the grammar never sees an empty line. An _indent or a
+// _dedent then has a width when blank lines separate the targets. This
+// matters for incremental parsing: the parser merges its stack versions only
+// once a token moves it forward. Until then, the nodes it builds cannot be
+// reused.
 
 enum TokenType {
   EOL,
@@ -66,9 +71,11 @@ static void advance_line_ending(TSLexer *lexer) {
 }
 
 // Tell whether the next line that holds more than a comment is indented.
-// The lexer must be at the start of a line. It reads past the blank lines
-// and the comment lines, so the caller must mark the end of its token first.
-static bool next_line_is_indented(TSLexer *lexer) {
+// The lexer must be at the start of a line. The function consumes the blank
+// lines that come first, and marks the end of the token after them. It reads
+// past the comment lines that follow without marking them.
+static bool next_line_is_indented(TSLexer *lexer, bool *blank_lines) {
+  bool comment = false;
   for (;;) {
     bool indented = false;
     while (is_blank(lexer->lookahead)) {
@@ -76,6 +83,7 @@ static bool next_line_is_indented(TSLexer *lexer) {
       advance(lexer);
     }
     if (lexer->lookahead == '#') {
+      comment = true;
       while (!lexer->eof(lexer) && !is_line_ending(lexer->lookahead)) {
         advance(lexer);
       }
@@ -86,6 +94,10 @@ static bool next_line_is_indented(TSLexer *lexer) {
       return false;
     }
     advance_line_ending(lexer);
+    if (!comment) {
+      lexer->mark_end(lexer);
+      *blank_lines = true;
+    }
   }
 }
 
@@ -114,12 +126,10 @@ bool tree_sitter_earthfile_external_scanner_scan(void *payload, TSLexer *lexer, 
   // The tokens have no width unless the scanner marks a later end.
   lexer->mark_end(lexer);
 
-  // At the start of a line, open or close the body of a target. A blank
-  // line there only comes at the start of the file, or after a line
-  // continuation: it is left to the end of line below.
-  if (lexer->get_column(lexer) == 0 && !is_line_ending(lexer->lookahead) && !recovering &&
-      (valid_symbols[INDENT] || valid_symbols[DEDENT])) {
-    bool indented = next_line_is_indented(lexer);
+  // At the start of a line, open or close the body of a target.
+  if (lexer->get_column(lexer) == 0 && !recovering && (valid_symbols[INDENT] || valid_symbols[DEDENT])) {
+    bool blank_lines = false;
+    bool indented = next_line_is_indented(lexer, &blank_lines);
     if (indented && !scanner->indented && valid_symbols[INDENT]) {
       scanner->indented = true;
       lexer->result_symbol = INDENT;
@@ -128,6 +138,10 @@ bool tree_sitter_earthfile_external_scanner_scan(void *payload, TSLexer *lexer, 
     if (!indented && scanner->indented && valid_symbols[DEDENT]) {
       scanner->indented = false;
       lexer->result_symbol = DEDENT;
+      return true;
+    }
+    if (blank_lines && valid_symbols[EOL]) {
+      lexer->result_symbol = EOL;
       return true;
     }
     return false;
@@ -153,8 +167,9 @@ bool tree_sitter_earthfile_external_scanner_scan(void *payload, TSLexer *lexer, 
   if (valid_symbols[EOL] && is_line_ending(lexer->lookahead)) {
     advance_line_ending(lexer);
     lexer->mark_end(lexer);
-    // Also consume the blank lines that follow.
-    for (;;) {
+    // Also consume the blank lines that follow, unless they can go to the
+    // _dedent that closes the body of a target.
+    while (!scanner->indented) {
       while (is_blank(lexer->lookahead)) {
         advance(lexer);
       }

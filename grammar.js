@@ -78,8 +78,6 @@ module.exports = grammar({
     [$.string],
     [$.shell_fragment, $.string_array],
     [$.string_array, $.unquoted_string],
-    [$.source_file, $._after_target],
-    [$._top_block],
     [$.target_artifact],
     [$.unquoted_string],
     [$.unquoted_string_with_spaces],
@@ -108,8 +106,17 @@ module.exports = grammar({
         $._eol,
       ),
 
+    // A target also holds the comment lines that follow its body.
     target: ($) =>
-      seq(field("name", $.identifier), ":", $._eol, optional(seq($._indent, optional($.block), $._dedent))),
+      seq(
+        $._target_header,
+        $._eol,
+        optional(seq($._indent, optional($.block), $._dedent)),
+        repeat($._eol),
+      ),
+    // The parser reduces the header before the line end. When the colon is
+    // missing, error recovery can then insert it.
+    _target_header: ($) => seq(field("name", $.identifier), ":"),
 
     version_command: ($) =>
       seq(
@@ -437,13 +444,12 @@ module.exports = grammar({
     // The base target starts with a command: the line ends before it belong to
     // the file.
     _top_block: ($) => prec.right(seq(choice(...commands($)), repeat(choice($._eol, ...commands($))))),
-    // After a target, the file has the comment lines before the next target.
-    // Commands there are not valid. They come up while typing the header of a
-    // target, though: the grammar accepts them, so that the error stays on the
-    // header. The file accepts these lines before the first target too, so
-    // their negative dynamic precedence leaves the lines there to the base
+    // Commands after a target are not valid. They come up while typing the
+    // header of a target, though: the grammar accepts them, so that error
+    // recovery does not need to discard the targets before them. Their lower
+    // precedence leaves the commands before the first target to the base
     // target.
-    _after_target: ($) => prec.dynamic(-1, prec.right(repeat1(choice($._eol, ...commands($))))),
+    _after_target: ($) => prec(-1, $._top_block),
     _conditional_block: ($) =>
       seq(
         field("options", optional(alias($._conditional_block_options, $.options))),
