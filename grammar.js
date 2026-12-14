@@ -13,6 +13,43 @@ function extra_immediate_tokens(except) {
   return extra_tokens(except).map((t) => token.immediate(t));
 }
 
+// The commands of a block.
+function commands($) {
+  return [
+    $.arg_command,
+    $.build_command,
+    $.cache_command,
+    $.cmd_command,
+    $.copy_command,
+    $.do_command,
+    $.entrypoint_command,
+    $.env_command,
+    $.expose_command,
+    $.for_command,
+    $.from_command,
+    $.from_dockerfile_command,
+    $.function_command,
+    $.git_clone_command,
+    $.host_command,
+    $.if_command,
+    $.import_command,
+    $.let_command,
+    $.label_command,
+    $.locally_command,
+    $.project_command,
+    $.run_command,
+    $.save_artifact_command,
+    $.save_image_command,
+    $.set_command,
+    $.try_command,
+    $.user_command,
+    $.volume_command,
+    $.wait_command,
+    $.with_docker_command,
+    $.workdir_command,
+  ];
+}
+
 module.exports = grammar({
   name: "earthfile",
 
@@ -31,10 +68,11 @@ module.exports = grammar({
     [$.earthfile_ref, $.image_name, $.unquoted_string],
     [$.earthfile_ref, $.unquoted_string],
     [$.image_name, $.unquoted_string],
-    [$.source_file, $.block],
     [$.string],
     [$.shell_fragment, $.string_array],
     [$.string_array, $.unquoted_string],
+    [$.source_file, $._after_target],
+    [$._top_block],
     [$.target_artifact],
     [$.target_ref, $.unquoted_string],
     [$.unquoted_string],
@@ -48,11 +86,10 @@ module.exports = grammar({
     // it must be the first rule in the list
     source_file: ($) =>
       seq(
-        // Without a VERSION, the lines before the first command are part
-        // of the base target.
-        optional(seq(repeat($._eol), $.version_command)),
-        optional(field("base_target", $.block)),
-        repeat(choice($.target, $._eol)),
+        repeat($._eol),
+        optional(seq($.version_command, repeat($._eol))),
+        optional(field("base_target", alias($._top_block, $.block))),
+        repeat(choice($.target, $._after_target)),
       ),
 
     // the root commands/elements
@@ -355,45 +392,17 @@ module.exports = grammar({
     // code blocks
     // A line that only holds a comment ends with an _eol, like an empty
     // statement.
-    block: ($) =>
-      prec.right(
-        repeat1(
-          choice(
-            $._eol,
-            $.arg_command,
-            $.build_command,
-            $.cache_command,
-            $.cmd_command,
-            $.copy_command,
-            $.do_command,
-            $.entrypoint_command,
-            $.env_command,
-            $.expose_command,
-            $.for_command,
-            $.from_command,
-            $.from_dockerfile_command,
-            $.function_command,
-            $.git_clone_command,
-            $.host_command,
-            $.if_command,
-            $.import_command,
-            $.let_command,
-            $.label_command,
-            $.locally_command,
-            $.project_command,
-            $.run_command,
-            $.save_artifact_command,
-            $.save_image_command,
-            $.set_command,
-            $.try_command,
-            $.user_command,
-            $.volume_command,
-            $.wait_command,
-            $.with_docker_command,
-            $.workdir_command,
-          ),
-        ),
-      ),
+    block: ($) => prec.right(repeat1(choice($._eol, ...commands($)))),
+    // The base target starts with a command: the line ends before it belong to
+    // the file.
+    _top_block: ($) => prec.right(seq(choice(...commands($)), repeat(choice($._eol, ...commands($))))),
+    // After a target, the file has the comment lines before the next target.
+    // Commands there are not valid. They come up while typing the header of a
+    // target, though: the grammar accepts them, so that the error stays on the
+    // header. The file accepts these lines before the first target too, so
+    // their negative dynamic precedence leaves the lines there to the base
+    // target.
+    _after_target: ($) => prec.dynamic(-1, prec.right(repeat1(choice($._eol, ...commands($))))),
     _conditional_block: ($) =>
       seq(
         field("options", optional(alias($._conditional_block_options, $.options))),

@@ -89,6 +89,25 @@ static bool next_line_is_indented(TSLexer *lexer) {
   }
 }
 
+static inline bool is_letter(int32_t c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
+
+// Tell whether the line is the header of a target, like "foo:" or "FOO:".
+// The line must start with a letter.
+static bool line_is_target_header(TSLexer *lexer) {
+  while (is_letter(lexer->lookahead) || (lexer->lookahead >= '0' && lexer->lookahead <= '9') ||
+         lexer->lookahead == '.' || lexer->lookahead == '-' || lexer->lookahead == '_') {
+    advance(lexer);
+  }
+  if (lexer->lookahead != ':') {
+    return false;
+  }
+  advance(lexer);
+  while (is_blank(lexer->lookahead)) {
+    advance(lexer);
+  }
+  return lexer->eof(lexer) || is_line_ending(lexer->lookahead) || lexer->lookahead == '#';
+}
+
 bool tree_sitter_earthfile_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
   Scanner *scanner = payload;
   bool recovering = valid_symbols[ERROR_SENTINEL];
@@ -112,6 +131,19 @@ bool tree_sitter_earthfile_external_scanner_scan(void *payload, TSLexer *lexer, 
       return true;
     }
     return false;
+  }
+
+  // The header of a target closes the body of the previous target, even
+  // where the grammar does not expect it, like in an IF that misses its
+  // END. The parser then sees the error there, instead of in all the
+  // following targets.
+  if (lexer->get_column(lexer) == 0 && scanner->indented && !recovering && is_letter(lexer->lookahead)) {
+    if (!line_is_target_header(lexer)) {
+      return false;
+    }
+    scanner->indented = false;
+    lexer->result_symbol = DEDENT;
+    return true;
   }
 
   while (is_blank(lexer->lookahead)) {

@@ -1,0 +1,54 @@
+==================
+if without end before a target
+==================
+
+foo:
+    IF true
+        RUN a
+bar:
+    RUN b
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (ERROR
+          condition: (shell_fragment)
+          body: (block
+            (run_command
+              command: (shell_fragment)))))
+      (target
+        name: (identifier)
+        (block
+          (run_command
+            command: (shell_fragment)))))
+
+
+==================
+target header without colon
+==================
+
+foo:
+    RUN a
+bar
+    RUN b
+baz:
+    RUN c
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (run_command
+            command: (shell_fragment))))
+      (ERROR)
+      (run_command
+        command: (shell_fragment))
+      (target
+        name: (identifier)
+        (block
+          (run_command
+            command: (shell_fragment)))))

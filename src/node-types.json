@@ -1793,11 +1793,135 @@
       "required": false,
       "types": [
         {
+          "type": "arg_command",
+          "named": true
+        },
+        {
+          "type": "build_command",
+          "named": true
+        },
+        {
+          "type": "cache_command",
+          "named": true
+        },
+        {
+          "type": "cmd_command",
+          "named": true
+        },
+        {
+          "type": "copy_command",
+          "named": true
+        },
+        {
+          "type": "do_command",
+          "named": true
+        },
+        {
+          "type": "entrypoint_command",
+          "named": true
+        },
+        {
+          "type": "env_command",
+          "named": true
+        },
+        {
+          "type": "expose_command",
+          "named": true
+        },
+        {
+          "type": "for_command",
+          "named": true
+        },
+        {
+          "type": "from_command",
+          "named": true
+        },
+        {
+          "type": "from_dockerfile_command",
+          "named": true
+        },
+        {
+          "type": "function_command",
+          "named": true
+        },
+        {
+          "type": "git_clone_command",
+          "named": true
+        },
+        {
+          "type": "host_command",
+          "named": true
+        },
+        {
+          "type": "if_command",
+          "named": true
+        },
+        {
+          "type": "import_command",
+          "named": true
+        },
+        {
+          "type": "label_command",
+          "named": true
+        },
+        {
+          "type": "let_command",
+          "named": true
+        },
+        {
+          "type": "locally_command",
+          "named": true
+        },
+        {
+          "type": "project_command",
+          "named": true
+        },
+        {
+          "type": "run_command",
+          "named": true
+        },
+        {
+          "type": "save_artifact_command",
+          "named": true
+        },
+        {
+          "type": "save_image_command",
+          "named": true
+        },
+        {
+          "type": "set_command",
+          "named": true
+        },
+        {
           "type": "target",
           "named": true
         },
         {
+          "type": "try_command",
+          "named": true
+        },
+        {
+          "type": "user_command",
+          "named": true
+        },
+        {
           "type": "version_command",
+          "named": true
+        },
+        {
+          "type": "volume_command",
+          "named": true
+        },
+        {
+          "type": "wait_command",
+          "named": true
+        },
+        {
+          "type": "with_docker_command",
+          "named": true
+        },
+        {
+          "type": "workdir_command",
           "named": true
         }
       ]

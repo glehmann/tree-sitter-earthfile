@@ -201,8 +201,8 @@ RUN echo bar # this is a comment
 ---
 
     (source_file
+      (comment)
       base_target: (block
-        (comment)
         (run_command
           command: (shell_fragment))
         (comment)
