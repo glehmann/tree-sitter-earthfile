@@ -170,3 +170,20 @@ foo:
         (block
           (run_command
             command: (shell_fragment)))))
+
+
+==================
+run with escape sequences
+==================
+
+foo:
+    RUN echo a\ b \$x "\"c\""
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (run_command
+            command: (shell_fragment)))))

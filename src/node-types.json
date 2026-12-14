@@ -1,10 +1,5 @@
 [
   {
-    "type": "_immediate_escape_sequence",
-    "named": true,
-    "fields": {}
-  },
-  {
     "type": "arg_command",
     "named": true,
     "fields": {
@@ -1971,10 +1966,6 @@
       "multiple": true,
       "required": false,
       "types": [
-        {
-          "type": "_immediate_escape_sequence",
-          "named": true
-        },
         {
           "type": "comment",
           "named": true

@@ -470,7 +470,7 @@ module.exports = grammar({
           $._string_base,
           $.comment,
           ...extra_tokens("\"'"),
-          alias($.escape_sequence, $._immediate_escape_sequence),
+          $._immediate_escape_sequence,
           seq('"', repeat(choice(token.immediate(prec(15, /[^"\\]+/)), $._immediate_escape_sequence)), '"'),
           seq("'", repeat(choice(token.immediate(prec(15, /[^'\\]+/)), $._immediate_escape_sequence)), "'"),
         ),
