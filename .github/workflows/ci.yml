@@ -18,14 +18,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-14]
+        os: [ubuntu-latest, windows-2022, macos-latest]
     steps:
       - uses: actions/checkout@v4
-      - uses: tree-sitter/setup-action/cli@v1
+      # The v1 tag cannot read the configuration path of tree-sitter 0.26 and
+      # later, which prints it on stderr. This commit of main can.
+      - uses: tree-sitter/setup-action/cli@faab9a23fa6195da0f1cf868219cc1e89f238d3d
       - uses: tree-sitter/parser-test-action@v2
         with:
           test-node: true
-          test-rust: ${{ matrix.os != 'windows-latest' }}
+          test-rust: ${{ matrix.os != 'windows-2022' }}
           test-python: true
       - uses: tree-sitter/parse-action@v3
         with:
