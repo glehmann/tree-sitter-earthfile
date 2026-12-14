@@ -7,6 +7,7 @@
     "BUILD"
     "CACHE"
     "CMD"
+    "COMMAND"
     "COPY"
     "DO"
     "ENTRYPOINT"
@@ -20,6 +21,7 @@
     "IMPORT"
     "LABEL"
     "LET"
+    "LOCALLY"
     "PROJECT"
     "RUN"
     "SAVE ARTIFACT"
@@ -71,4 +73,4 @@
 (build_arg) @variable
 (options (_) @variable.parameter)
 
-"=" @operator
+["=" ","] @operator
