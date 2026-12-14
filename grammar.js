@@ -611,7 +611,10 @@ module.exports = grammar({
     // string stuff
     _string_base: ($) =>
       seq(choice($._string_base_other, $._string_base_alpha, $._string_base_num), optional($._immediate_string_base)),
-    _string_base_other: (_) => /[^"'\s\\\$()\[\]{}+,:@=a-zA-Z0-9_/.-]+/,
+    // The lexer sees a \0 at the end of the file. The negated classes exclude
+    // it, because a match there is a token of no width, which the parser can
+    // shift forever.
+    _string_base_other: (_) => /[^\x00"'\s\\\$()\[\]{}+,:@=a-zA-Z0-9_/.-]+/,
     _string_base_alpha: (_) => /[a-zA-Z_]+/,
     _string_base_num: (_) => /[0-9]+/,
     _immediate_string_base: ($) =>
@@ -619,7 +622,9 @@ module.exports = grammar({
         2,
         repeat1(choice($._immediate_string_base_other, $._immediate_string_base_alpha, $._immediate_string_base_num)),
       ),
-    _immediate_string_base_other: (_) => token.immediate(/[^"'\s\\\$()\[\]{}+,:@=a-zA-Z0-9_/.-]+/),
+    // Its precedence is higher than the one of comment, so that a # right
+    // after a word is part of the word. A comment starts after a space.
+    _immediate_string_base_other: (_) => token.immediate(prec(11, /[^\x00"'\s\\\$()\[\]{}+,:@=a-zA-Z0-9_/.-]+/)),
     _immediate_string_base_alpha: (_) => token.immediate(/[a-zA-Z_]+/),
     _immediate_string_base_num: (_) => token.immediate(/[0-9]+/),
     double_quoted_string: ($) =>

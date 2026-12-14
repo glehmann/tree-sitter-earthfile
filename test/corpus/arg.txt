@@ -206,3 +206,38 @@ ARG foo=a bb  ccc   dddd    # comment
             (unquoted_string))
           (comment))))
 
+
+
+==================
+arg command default value with an expansion and a comment
+==================
+
+ARG v=buildkitd:$VERSION # comment
+
+---
+
+    (source_file
+      base_target: (block
+        (arg_command
+          name: (variable)
+          default_value: (string
+            (unquoted_string
+              (expansion
+                (variable))))
+          (comment))))
+
+
+==================
+arg command default value with a # inside a word
+==================
+
+ARG v=a#b
+
+---
+
+    (source_file
+      base_target: (block
+        (arg_command
+          name: (variable)
+          default_value: (string
+            (unquoted_string)))))

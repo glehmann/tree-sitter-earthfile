@@ -187,3 +187,25 @@ foo:
         (block
           (run_command
             command: (shell_fragment)))))
+
+
+==================
+run with a # inside a word
+==================
+
+# this is a comment
+RUN echo bar5# this is not a comment
+# this is a comment
+RUN echo bar # this is a comment
+
+---
+
+    (source_file
+      (comment)
+      base_target: (block
+        (run_command
+          command: (shell_fragment))
+        (comment)
+        (run_command
+          command: (shell_fragment)
+          (comment))))

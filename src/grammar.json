@@ -4789,7 +4789,7 @@
     },
     "_string_base_other": {
       "type": "PATTERN",
-      "value": "[^\"'\\s\\\\\\$()\\[\\]{}+,:@=a-zA-Z0-9_/.-]+"
+      "value": "[^\\x00\"'\\s\\\\\\$()\\[\\]{}+,:@=a-zA-Z0-9_/.-]+"
     },
     "_string_base_alpha": {
       "type": "PATTERN",
@@ -4826,8 +4826,12 @@
     "_immediate_string_base_other": {
       "type": "IMMEDIATE_TOKEN",
       "content": {
-        "type": "PATTERN",
-        "value": "[^\"'\\s\\\\\\$()\\[\\]{}+,:@=a-zA-Z0-9_/.-]+"
+        "type": "PREC",
+        "value": 11,
+        "content": {
+          "type": "PATTERN",
+          "value": "[^\\x00\"'\\s\\\\\\$()\\[\\]{}+,:@=a-zA-Z0-9_/.-]+"
+        }
       }
     },
     "_immediate_string_base_alpha": {
