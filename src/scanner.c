@@ -1,155 +1,157 @@
+#include "tree_sitter/alloc.h"
 #include "tree_sitter/parser.h"
 
-#include <ctype.h>
-#include <stdio.h>
-#include <string.h>
-// #include <wctype.h>
-
-// Enable this for debugging
-// #define DEBUG_PRINT
-
-#ifndef __FILE_NAME__
-#define __FILE_NAME__ __FILE__
-#endif
-
-// #define DEBUG_PRINT
-
-#ifdef DEBUG_PRINT
-#define dbg_print(...)                                                         \
-  do {                                                                         \
-    fprintf(stderr, "    \033[96;1mparse: \033[0m");                           \
-    fprintf(stderr, __VA_ARGS__);                                              \
-  } while (0)
-#else
-#define dbg_print(...)
-#endif
-
-#define SBYTES sizeof(Scanner)
+// The scanner gives the layout of the lines to the grammar:
+//
+// - _eol ends a line. It consumes the line ending and the blank lines that
+//   follow, so that the grammar never sees an empty line. A line that only
+//   holds a comment still ends with an _eol: the grammar accepts it as an
+//   empty statement.
+// - _indent and _dedent open and close the body of a target. Like in
+//   Earthly, a line is indented or not: the depth of the indentation does
+//   not matter. A comment line takes the indentation of the next line that
+//   holds more than a comment, so that a comment at the start of a line
+//   does not close the body of a target.
+// - _error_sentinel is never valid in the grammar. Tree-sitter marks every
+//   token as valid during error recovery, so a valid _error_sentinel tells
+//   the scanner that the parser is recovering from an error.
 
 enum TokenType {
+  EOL,
   INDENT,
   DEDENT,
+  ERROR_SENTINEL,
 };
 
-typedef struct Scanner {
-  uint32_t prev_indent;
-  bool has_seen_eof;
+typedef struct {
+  // Whether the scanner is in the body of a target.
+  bool indented;
+  // Whether the scanner already ended a last line that has no line ending.
+  bool eof_eol;
 } Scanner;
 
-// This function should create your scanner object. It will only be called once
-// anytime your language is set on a parser. Often, you will want to allocate
-// memory on the heap and return a pointer to it. If your external scanner
-// doesn’t need to maintain any state, it’s ok to return NULL.
-void *tree_sitter_earthfile_external_scanner_create(void) {
-  Scanner *ptr = (Scanner *)calloc(SBYTES, 1);
-  return ptr;
+void *tree_sitter_earthfile_external_scanner_create(void) { return ts_calloc(1, sizeof(Scanner)); }
+
+void tree_sitter_earthfile_external_scanner_destroy(void *payload) { ts_free(payload); }
+
+unsigned tree_sitter_earthfile_external_scanner_serialize(void *payload, char *buffer) {
+  Scanner *scanner = payload;
+  buffer[0] = scanner->indented;
+  buffer[1] = scanner->eof_eol;
+  return 2;
 }
 
-// This function should free any memory used by your scanner. It is called once
-// when a parser is deleted or assigned a different language. It receives as an
-// argument the same pointer that was returned from the create function. If your
-// create function didn’t allocate any memory, this function can be a noop.
-void tree_sitter_earthfile_external_scanner_destroy(void *payload) {
-  free(payload);
+void tree_sitter_earthfile_external_scanner_deserialize(void *payload, const char *buffer, unsigned length) {
+  Scanner *scanner = payload;
+  scanner->indented = length > 0 && buffer[0];
+  scanner->eof_eol = length > 1 && buffer[1];
 }
 
-// Serialize the state of the scanner. This is called when the parser is
-// serialized. It receives as an argument the same pointer that was returned
-// from the create function.
-unsigned tree_sitter_earthfile_external_scanner_serialize(void *payload,
-                                                     char *buffer) {
-  memcpy(buffer, payload, SBYTES);
-  return SBYTES;
-}
-
-// Reconstruct a scanner from the serialized state. This is called when the
-// parser is deserialized.
-void tree_sitter_earthfile_external_scanner_deserialize(void *payload,
-                                                   const char *buffer,
-                                                   unsigned length) {
-  Scanner *ptr = (Scanner *)payload;
-  if (length == 0) {
-    ptr->prev_indent = 0;
-    ptr->has_seen_eof = false;
-    return;
-  }
-  memcpy(ptr, buffer, SBYTES);
-}
-
-// Continue and include the preceding character in the token
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
 
-// Continue and discard the preceding character
 static inline void skip(TSLexer *lexer) { lexer->advance(lexer, true); }
 
-// An EOF works as a dedent
-static bool handle_eof(TSLexer *lexer, Scanner *state,
-                       const bool *valid_symbols) {
-  if (state->has_seen_eof) {
+static inline bool is_blank(int32_t c) { return c == ' ' || c == '\t' || c == '\f'; }
+
+static inline bool is_line_ending(int32_t c) { return c == '\n' || c == '\r'; }
+
+// Consume one line ending: \n, \r\n or \r.
+static void advance_line_ending(TSLexer *lexer) {
+  if (lexer->lookahead == '\r') {
+    advance(lexer);
+  }
+  if (lexer->lookahead == '\n') {
+    advance(lexer);
+  }
+}
+
+// Tell whether the next line that holds more than a comment is indented.
+// The lexer must be at the start of a line. It reads past the blank lines
+// and the comment lines, so the caller must mark the end of its token first.
+static bool next_line_is_indented(TSLexer *lexer) {
+  for (;;) {
+    bool indented = false;
+    while (is_blank(lexer->lookahead)) {
+      indented = true;
+      advance(lexer);
+    }
+    if (lexer->lookahead == '#') {
+      while (!lexer->eof(lexer) && !is_line_ending(lexer->lookahead)) {
+        advance(lexer);
+      }
+    } else if (!is_line_ending(lexer->lookahead)) {
+      return indented && !lexer->eof(lexer);
+    }
+    if (lexer->eof(lexer)) {
+      return false;
+    }
+    advance_line_ending(lexer);
+  }
+}
+
+bool tree_sitter_earthfile_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
+  Scanner *scanner = payload;
+  bool recovering = valid_symbols[ERROR_SENTINEL];
+  // The tokens have no width unless the scanner marks a later end.
+  lexer->mark_end(lexer);
+
+  // At the start of a line, open or close the body of a target. A blank
+  // line there only comes at the start of the file, or after a line
+  // continuation: it is left to the end of line below.
+  if (lexer->get_column(lexer) == 0 && !is_line_ending(lexer->lookahead) && !recovering &&
+      (valid_symbols[INDENT] || valid_symbols[DEDENT])) {
+    bool indented = next_line_is_indented(lexer);
+    if (indented && !scanner->indented && valid_symbols[INDENT]) {
+      scanner->indented = true;
+      lexer->result_symbol = INDENT;
+      return true;
+    }
+    if (!indented && scanner->indented && valid_symbols[DEDENT]) {
+      scanner->indented = false;
+      lexer->result_symbol = DEDENT;
+      return true;
+    }
     return false;
   }
 
+  while (is_blank(lexer->lookahead)) {
+    skip(lexer);
+  }
   lexer->mark_end(lexer);
-
-  if (valid_symbols[DEDENT] && state->prev_indent != 0) {
-    dbg_print("handle_eof: DEDENT\n");
-    lexer->result_symbol = DEDENT;
-    state->has_seen_eof = true;
+  if (valid_symbols[EOL] && is_line_ending(lexer->lookahead)) {
+    advance_line_ending(lexer);
+    lexer->mark_end(lexer);
+    // Also consume the blank lines that follow.
+    for (;;) {
+      while (is_blank(lexer->lookahead)) {
+        advance(lexer);
+      }
+      if (!is_line_ending(lexer->lookahead)) {
+        break;
+      }
+      advance_line_ending(lexer);
+      lexer->mark_end(lexer);
+    }
+    lexer->result_symbol = EOL;
     return true;
   }
-
-  return false;
-}
-
-// This function is responsible for recognizing external tokens. It should
-// return true if a token was recognized, and false otherwise.
-bool tree_sitter_earthfile_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
-  dbg_print("--------------------\n");
-  Scanner *scanner = (Scanner *)(payload);
-
-  if (lexer->eof(lexer)) {
-    return handle_eof(lexer, scanner, valid_symbols);
+  // At the end of the file, the scanner only emits tokens of no width. It
+  // emits none during error recovery, where they could let the parser loop
+  // forever.
+  if (!lexer->eof(lexer) || recovering) {
+    return false;
   }
-
-  dbg_print("lexer->lookahead %i: '%c'\n", lexer->get_column(lexer), lexer->lookahead);
-
-  if (valid_symbols[INDENT] || valid_symbols[DEDENT]) {
-    do {
-      dbg_print("while lexer->lookahead %i: '%c'\n", lexer->get_column(lexer), lexer->lookahead);
-      switch (lexer->lookahead) {
-        case '\n':
-        case '\r':
-        case '\f':
-          advance(lexer);
-          break;
-
-        case '\t':
-        case ' ':
-          skip(lexer);
-          break;
-      }
-    } while (!lexer->eof(lexer) && isspace(lexer->lookahead));
-
-    if (lexer->eof(lexer)) {
-      return handle_eof(lexer, scanner, valid_symbols);
-    }
-
-    uint32_t indent = lexer->get_column(lexer);
-    if (indent > scanner->prev_indent && valid_symbols[INDENT] &&
-        scanner->prev_indent == 0) {
-      dbg_print("INDENT: %d\n", indent);
-      lexer->result_symbol = INDENT;
-      scanner->prev_indent = indent;
-      return true;
-    }
-    if (indent < scanner->prev_indent && valid_symbols[DEDENT] && indent == 0) {
-      dbg_print("DEDENT: %d\n", indent);
-      lexer->result_symbol = DEDENT;
-      scanner->prev_indent = indent;
-      return true;
-    }
+  // The last line of the file may have no line ending. The scanner ends it
+  // once.
+  if (valid_symbols[EOL] && lexer->get_column(lexer) > 0 && !scanner->eof_eol) {
+    scanner->eof_eol = true;
+    lexer->result_symbol = EOL;
+    return true;
   }
-
-  dbg_print("no token, returning false\n");
+  if (valid_symbols[DEDENT] && scanner->indented) {
+    scanner->indented = false;
+    lexer->result_symbol = DEDENT;
+    return true;
+  }
   return false;
 }

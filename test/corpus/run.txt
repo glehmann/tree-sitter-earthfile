@@ -201,8 +201,8 @@ RUN echo bar # this is a comment
 ---
 
     (source_file
-      (comment)
       base_target: (block
+        (comment)
         (run_command
           command: (shell_fragment))
         (comment)
@@ -251,3 +251,27 @@ foo:
             options: (options
               (unknown_option))
             command: (shell_fragment)))))
+
+
+==================
+run the entrypoint without a command
+==================
+
+foo:
+    RUN --entrypoint
+    SAVE IMAGE foo:latest
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (run_command
+            options: (options
+              (entrypoint)))
+          (save_image_command
+            images: (images
+              (image_spec
+                name: (image_name)
+                tag: (image_tag)))))))

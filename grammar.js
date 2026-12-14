@@ -16,9 +16,11 @@ function extra_immediate_tokens(except) {
 module.exports = grammar({
   name: "earthfile",
 
-  externals: ($) => [$._indent, $._dedent],
+  // The scanner ends the lines, and opens and closes the bodies of the
+  // targets. A line ending is not an extra: a command ends with its line.
+  externals: ($) => [$._eol, $._indent, $._dedent, $._error_sentinel],
 
-  extras: ($) => [/[ \t]+/, "\n", "\r\n", "\f", $.line_continuation, $.comment, $.line_continuation_comment],
+  extras: ($) => [/[ \t\f]+/, $.line_continuation, $.comment, $.line_continuation_comment],
 
   conflicts: ($) => [
     [$._immediate_identifier, $._immediate_string_base],
@@ -29,7 +31,7 @@ module.exports = grammar({
     [$.earthfile_ref, $.image_name, $.unquoted_string],
     [$.earthfile_ref, $.unquoted_string],
     [$.image_name, $.unquoted_string],
-    [$.shell_fragment],
+    [$.source_file, $.block],
     [$.string],
     [$.shell_fragment, $.string_array],
     [$.string_array, $.unquoted_string],
@@ -44,7 +46,14 @@ module.exports = grammar({
   rules: {
     // main rule, for the whole file
     // it must be the first rule in the list
-    source_file: ($) => seq(optional($.version_command), optional(field("base_target", $.block)), repeat($.target)),
+    source_file: ($) =>
+      seq(
+        // Without a VERSION, the lines before the first command are part
+        // of the base target.
+        optional(seq(repeat($._eol), $.version_command)),
+        optional(field("base_target", $.block)),
+        repeat(choice($.target, $._eol)),
+      ),
 
     // the root commands/elements
     project_command: ($) =>
@@ -241,7 +250,8 @@ module.exports = grammar({
         "RUN",
         field("options", optional(alias($.run_options, $.options))),
         optional(token(prec(5, "-- "))),
-        field("command", choice($.string_array, $.shell_fragment)),
+        // RUN --entrypoint runs the entrypoint of the image, without command.
+        optional(field("command", choice($.string_array, $.shell_fragment))),
         $._eol,
       ),
     run_options: ($) =>
@@ -305,7 +315,7 @@ module.exports = grammar({
         "END",
         $._eol,
       ),
-    try_command_finally_block: ($) => repeat1($.save_artifact_command),
+    try_command_finally_block: ($) => repeat1(choice($.save_artifact_command, $._eol)),
 
     user_command: ($) =>
       seq(
@@ -329,7 +339,9 @@ module.exports = grammar({
         "WITH DOCKER",
         field("options", optional(alias($.with_docker_options, $.options))),
         $._eol,
+        repeat($._eol),
         $.run_command,
+        repeat($._eol),
         "END",
         $._eol,
       ),
@@ -341,41 +353,45 @@ module.exports = grammar({
     workdir_command: ($) => seq("WORKDIR", $.string, $._eol),
 
     // code blocks
+    // A line that only holds a comment ends with an _eol, like an empty
+    // statement.
     block: ($) =>
-      repeat1(
-        choice(
-          /\s+/,
-          $.arg_command,
-          $.build_command,
-          $.cache_command,
-          $.cmd_command,
-          $.copy_command,
-          $.do_command,
-          $.entrypoint_command,
-          $.env_command,
-          $.expose_command,
-          $.for_command,
-          $.from_command,
-          $.from_dockerfile_command,
-          $.function_command,
-          $.git_clone_command,
-          $.host_command,
-          $.if_command,
-          $.import_command,
-          $.let_command,
-          $.label_command,
-          $.locally_command,
-          $.project_command,
-          $.run_command,
-          $.save_artifact_command,
-          $.save_image_command,
-          $.set_command,
-          $.try_command,
-          $.user_command,
-          $.volume_command,
-          $.wait_command,
-          $.with_docker_command,
-          $.workdir_command,
+      prec.right(
+        repeat1(
+          choice(
+            $._eol,
+            $.arg_command,
+            $.build_command,
+            $.cache_command,
+            $.cmd_command,
+            $.copy_command,
+            $.do_command,
+            $.entrypoint_command,
+            $.env_command,
+            $.expose_command,
+            $.for_command,
+            $.from_command,
+            $.from_dockerfile_command,
+            $.function_command,
+            $.git_clone_command,
+            $.host_command,
+            $.if_command,
+            $.import_command,
+            $.let_command,
+            $.label_command,
+            $.locally_command,
+            $.project_command,
+            $.run_command,
+            $.save_artifact_command,
+            $.save_image_command,
+            $.set_command,
+            $.try_command,
+            $.user_command,
+            $.volume_command,
+            $.wait_command,
+            $.with_docker_command,
+            $.workdir_command,
+          ),
         ),
       ),
     _conditional_block: ($) =>
@@ -388,7 +404,7 @@ module.exports = grammar({
     _conditional_block_options: ($) =>
       repeat1(choice($.ssh, $.privileged, $.no_cache, $.mount, $.secret, $.unknown_option)),
     elif_block: ($) => seq("ELSE IF", $._conditional_block),
-    else_block: ($) => seq("ELSE", field("body", $.block)),
+    else_block: ($) => seq("ELSE", $._eol, field("body", optional($.block))),
 
     // command elements
     _immediate_identifier: ($) =>
@@ -468,7 +484,6 @@ module.exports = grammar({
       repeat1(
         choice(
           $._string_base,
-          $.comment,
           ...extra_tokens("\"'"),
           $._immediate_escape_sequence,
           seq('"', repeat(choice(token.immediate(prec(15, /[^"\\]+/)), $._immediate_escape_sequence)), '"'),
@@ -784,9 +799,8 @@ module.exports = grammar({
     // extra tokens, eol, …
     _immediate_escape_sequence: (_) => /\\./,
     escape_sequence: (_) => /\\./,
-    line_continuation: (_) => token(prec(10, "\\\n")),
-    comment: (_) => token(prec(10, /#[^\n]*(\n|\r\n|\f)/)),
+    line_continuation: (_) => token(prec(10, /\\[ \t]*\r?\n/)),
+    comment: (_) => token(prec(10, /#[^\r\n]*/)),
     line_continuation_comment: (_) => token(prec(10, /\\(\s*#.*\n)+/)),
-    _eol: ($) => choice("\n", "\r\n", "\f", "\0", $.comment),
   },
 });

@@ -9,8 +9,20 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "SYMBOL",
-              "name": "version_command"
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_eol"
+                  }
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "version_command"
+                }
+              ]
             },
             {
               "type": "BLANK"
@@ -36,8 +48,17 @@
         {
           "type": "REPEAT",
           "content": {
-            "type": "SYMBOL",
-            "name": "target"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "target"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "_eol"
+              }
+            ]
           }
         }
       ]
@@ -1444,21 +1465,29 @@
           ]
         },
         {
-          "type": "FIELD",
-          "name": "command",
-          "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "string_array"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "shell_fragment"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "command",
+              "content": {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "string_array"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "shell_fragment"
+                  }
+                ]
               }
-            ]
-          }
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
         },
         {
           "type": "SYMBOL",
@@ -1829,8 +1858,17 @@
     "try_command_finally_block": {
       "type": "REPEAT1",
       "content": {
-        "type": "SYMBOL",
-        "name": "save_artifact_command"
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "save_artifact_command"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_eol"
+          }
+        ]
       }
     },
     "user_command": {
@@ -2009,8 +2047,22 @@
           "name": "_eol"
         },
         {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_eol"
+          }
+        },
+        {
           "type": "SYMBOL",
           "name": "run_command"
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_eol"
+          }
         },
         {
           "type": "STRING",
@@ -2080,139 +2132,143 @@
       ]
     },
     "block": {
-      "type": "REPEAT1",
+      "type": "PREC_RIGHT",
+      "value": 0,
       "content": {
-        "type": "CHOICE",
-        "members": [
-          {
-            "type": "PATTERN",
-            "value": "\\s+"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "arg_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "build_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "cache_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "cmd_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "copy_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "do_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "entrypoint_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "env_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "expose_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "for_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "from_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "from_dockerfile_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "function_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "git_clone_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "host_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "if_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "import_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "let_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "label_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "locally_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "project_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "run_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "save_artifact_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "save_image_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "set_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "try_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "user_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "volume_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "wait_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "with_docker_command"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "workdir_command"
-          }
-        ]
+        "type": "REPEAT1",
+        "content": {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_eol"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "arg_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "build_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "cache_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "cmd_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "copy_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "do_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "entrypoint_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "env_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "expose_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "for_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "from_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "from_dockerfile_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "function_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "git_clone_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "host_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "if_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "import_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "let_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "label_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "locally_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "project_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "run_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "save_artifact_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "save_image_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "set_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "try_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "user_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "volume_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "wait_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "with_docker_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "workdir_command"
+            }
+          ]
+        }
       }
     },
     "_conditional_block": {
@@ -2322,11 +2378,23 @@
           "value": "ELSE"
         },
         {
+          "type": "SYMBOL",
+          "name": "_eol"
+        },
+        {
           "type": "FIELD",
           "name": "body",
           "content": {
-            "type": "SYMBOL",
-            "name": "block"
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "block"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
           }
         }
       ]
@@ -2860,10 +2928,6 @@
           {
             "type": "SYMBOL",
             "name": "_string_base"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "comment"
           },
           {
             "type": "STRING",
@@ -5928,8 +5992,8 @@
         "type": "PREC",
         "value": 10,
         "content": {
-          "type": "STRING",
-          "value": "\\\n"
+          "type": "PATTERN",
+          "value": "\\\\[ \\t]*\\r?\\n"
         }
       }
     },
@@ -5940,7 +6004,7 @@
         "value": 10,
         "content": {
           "type": "PATTERN",
-          "value": "#[^\\n]*(\\n|\\r\\n|\\f)"
+          "value": "#[^\\r\\n]*"
         }
       }
     },
@@ -5954,49 +6018,12 @@
           "value": "\\\\(\\s*#.*\\n)+"
         }
       }
-    },
-    "_eol": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "STRING",
-          "value": "\n"
-        },
-        {
-          "type": "STRING",
-          "value": "\r\n"
-        },
-        {
-          "type": "STRING",
-          "value": "\f"
-        },
-        {
-          "type": "STRING",
-          "value": "\u0000"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "comment"
-        }
-      ]
     }
   },
   "extras": [
     {
       "type": "PATTERN",
-      "value": "[ \\t]+"
-    },
-    {
-      "type": "STRING",
-      "value": "\n"
-    },
-    {
-      "type": "STRING",
-      "value": "\r\n"
-    },
-    {
-      "type": "STRING",
-      "value": "\f"
+      "value": "[ \\t\\f]+"
     },
     {
       "type": "SYMBOL",
@@ -6044,7 +6071,8 @@
       "unquoted_string"
     ],
     [
-      "shell_fragment"
+      "source_file",
+      "block"
     ],
     [
       "string"
@@ -6083,11 +6111,19 @@
   "externals": [
     {
       "type": "SYMBOL",
+      "name": "_eol"
+    },
+    {
+      "type": "SYMBOL",
       "name": "_indent"
     },
     {
       "type": "SYMBOL",
       "name": "_dedent"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_error_sentinel"
     }
   ],
   "inline": [],
