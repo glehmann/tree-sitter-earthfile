@@ -209,3 +209,45 @@ RUN echo bar # this is a comment
         (run_command
           command: (shell_fragment)
           (comment))))
+
+
+==================
+run with double quotes and line continuations
+==================
+
+server:
+    RUN echo "a \
+b \
+c \
+d"
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (run_command
+            command: (shell_fragment
+              (line_continuation)
+              (line_continuation)
+              (line_continuation))))))
+
+
+==================
+run with an unknown option
+==================
+
+foo:
+  RUN --broken-option pwd
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (run_command
+            options: (options
+              (unknown_option))
+            command: (shell_fragment)))))
