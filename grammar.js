@@ -763,12 +763,14 @@ module.exports = grammar({
           token.immediate('"'),
         ),
       ),
+    // Like in Earthly, a single-quoted string may span several lines. Its
+    // content excludes \0, which the lexer reads at the end of the file.
     single_quoted_string: ($) =>
       prec.dynamic(
         -1,
         seq(
-          token.immediate("'"),
-          repeat(choice(token.immediate(/[^'\n\\]+/), alias($._immediate_escape_sequence, $.escape_sequence))),
+          "'",
+          repeat(choice(token.immediate(/[^'\\\x00]+/), alias($._immediate_escape_sequence, $.escape_sequence))),
           token.immediate("'"),
         ),
       ),
@@ -776,9 +778,9 @@ module.exports = grammar({
       prec(
         2,
         seq(
-          "'",
-          repeat(choice(token.immediate(/[^'\n\\]+/), alias($._immediate_escape_sequence, $.escape_sequence))),
-          "'",
+          token.immediate("'"),
+          repeat(choice(token.immediate(/[^'\\\x00]+/), alias($._immediate_escape_sequence, $.escape_sequence))),
+          token.immediate("'"),
         ),
       ),
     unquoted_string: ($) =>

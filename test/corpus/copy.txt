@@ -195,3 +195,23 @@ foo:
               (unquoted_string))
             dest: (string
               (unquoted_string))))))
+
+
+==================
+copy command with a single-quoted source
+==================
+
+foo:
+    COPY 'a b' c
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (copy_command
+            src: (string
+              (single_quoted_string))
+            dest: (string
+              (unquoted_string))))))

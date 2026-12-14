@@ -6203,11 +6203,8 @@
         "type": "SEQ",
         "members": [
           {
-            "type": "IMMEDIATE_TOKEN",
-            "content": {
-              "type": "STRING",
-              "value": "'"
-            }
+            "type": "STRING",
+            "value": "'"
           },
           {
             "type": "REPEAT",
@@ -6218,7 +6215,7 @@
                   "type": "IMMEDIATE_TOKEN",
                   "content": {
                     "type": "PATTERN",
-                    "value": "[^'\\n\\\\]+"
+                    "value": "[^'\\\\\\x00]+"
                   }
                 },
                 {
@@ -6250,8 +6247,11 @@
         "type": "SEQ",
         "members": [
           {
-            "type": "STRING",
-            "value": "'"
+            "type": "IMMEDIATE_TOKEN",
+            "content": {
+              "type": "STRING",
+              "value": "'"
+            }
           },
           {
             "type": "REPEAT",
@@ -6262,7 +6262,7 @@
                   "type": "IMMEDIATE_TOKEN",
                   "content": {
                     "type": "PATTERN",
-                    "value": "[^'\\n\\\\]+"
+                    "value": "[^'\\\\\\x00]+"
                   }
                 },
                 {
@@ -6278,8 +6278,11 @@
             }
           },
           {
-            "type": "STRING",
-            "value": "'"
+            "type": "IMMEDIATE_TOKEN",
+            "content": {
+              "type": "STRING",
+              "value": "'"
+            }
           }
         ]
       }

@@ -169,3 +169,21 @@ FROM github.com/earthly/earthly+base
           (target_ref
             earthfile: (earthfile_ref)
             name: (identifier)))))
+
+
+==================
+from command with a single-quoted image
+==================
+
+foo:
+    FROM 'alpine'
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (from_command
+            (string
+              (single_quoted_string))))))

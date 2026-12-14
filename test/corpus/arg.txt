@@ -303,3 +303,20 @@ ARG foo=a \
           default_value: (string
             (unquoted_string
               (line_continuation))))))
+
+
+==================
+arg command single quoted default value on several lines
+==================
+
+ARG x='one
+two'
+
+---
+
+    (source_file
+      base_target: (block
+        (arg_command
+          name: (variable)
+          default_value: (string
+            (single_quoted_string)))))
