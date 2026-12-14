@@ -93,11 +93,20 @@ module.exports = grammar({
     // it must be the first rule in the list
     source_file: ($) =>
       seq(
-        repeat($._eol),
-        optional(seq($.version_command, repeat($._eol))),
+        optional($._leading_eols),
+        optional(seq($.version_command, optional($._leading_eols))),
         optional(field("base_target", alias($._top_block, $.block))),
-        repeat(choice($.target, $._after_target)),
+        // The line ends between the targets belong to the file. The parser
+        // then lexes the first token of a target in a state that accepts the
+        // same tokens as the state after the previous target. It needs this
+        // to reuse the target after an edit.
+        repeat(choice($.target, $._after_target, $._eol)),
       ),
+    // The line ends before the first command belong to the start of the
+    // file, so that the commands after them form the base target. The rule
+    // is recursive rather than a repeat, so that its precedence applies to
+    // its own reductions.
+    _leading_eols: ($) => prec.right(1, seq($._eol, optional($._leading_eols))),
 
     // the root commands/elements
     project_command: ($) =>
@@ -109,14 +118,7 @@ module.exports = grammar({
         $._eol,
       ),
 
-    // A target also holds the comment lines that follow its body.
-    target: ($) =>
-      seq(
-        $._target_header,
-        $._eol,
-        optional(seq($._indent, optional($.block), $._dedent)),
-        repeat($._eol),
-      ),
+    target: ($) => seq($._target_header, $._eol, optional(seq($._indent, optional($.block), $._dedent))),
     // The parser reduces the header before the line end. When the colon is
     // missing, error recovery can then insert it.
     _target_header: ($) => seq(field("name", $.identifier), ":"),
