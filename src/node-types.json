@@ -552,10 +552,6 @@
         {
           "type": "function_ref",
           "named": true
-        },
-        {
-          "type": "string",
-          "named": true
         }
       ]
     }
@@ -655,6 +651,10 @@
       "types": [
         {
           "type": "escape_sequence",
+          "named": true
+        },
+        {
+          "type": "expansion",
           "named": true
         }
       ]

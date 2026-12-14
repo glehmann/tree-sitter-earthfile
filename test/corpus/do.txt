@@ -20,3 +20,31 @@ foo:
                 value: (string
                   (unquoted_string))))))))
 
+
+
+==================
+do command with an expansion in the earthfile
+==================
+
+foo:
+  DO github.com/earthly/lib/utils/git:$version+DEEP_CLONE --GIT_URL=$url
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (do_command
+            (function_ref
+              earthfile: (earthfile_ref
+                (expansion
+                  (variable)))
+              name: (identifier))
+            (build_args
+              (build_arg
+                name: (variable)
+                value: (string
+                  (unquoted_string
+                    (expansion
+                      (variable))))))))))

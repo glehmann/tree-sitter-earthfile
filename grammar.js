@@ -205,7 +205,7 @@ module.exports = grammar({
       seq(
         "DO",
         field("options", optional(alias($.do_options, $.options))),
-        choice(alias($.target_ref, $.function_ref), $.string),
+        alias($.target_ref, $.function_ref),
         optional($.build_args),
         $._eol,
       ),
@@ -477,13 +477,14 @@ module.exports = grammar({
       ),
     earthfile_ref: ($) =>
       seq(
-        choice($._string_base, ...extra_tokens("+$=")),
+        choice($._string_base, $.expansion, ...extra_tokens("+$=")),
         repeat(
           prec.left(
             choice(
               $._immediate_string_base,
               ...extra_immediate_tokens("+$="),
               alias($._immediate_escape_sequence, $.escape_sequence),
+              alias($._immediate_expansion, $.expansion),
             ),
           ),
         ),
