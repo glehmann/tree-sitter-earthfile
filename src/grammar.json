@@ -6173,46 +6173,86 @@
                 "name": "unquoted_string"
               },
               {
-                "type": "SYMBOL",
-                "name": "double_quoted_string"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "single_quoted_string"
+                "type": "SEQ",
+                "members": [
+                  {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "double_quoted_string"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "single_quoted_string"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_immediate_unquoted_string"
+                        },
+                        "named": true,
+                        "value": "unquoted_string"
+                      },
+                      {
+                        "type": "BLANK"
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           },
           {
             "type": "REPEAT",
             "content": {
-              "type": "CHOICE",
+              "type": "SEQ",
               "members": [
                 {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_immediate_unquoted_string"
-                  },
-                  "named": true,
-                  "value": "unquoted_string"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_immediate_double_quoted_string"
+                      },
+                      "named": true,
+                      "value": "double_quoted_string"
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_immediate_single_quoted_string"
+                      },
+                      "named": true,
+                      "value": "single_quoted_string"
+                    }
+                  ]
                 },
                 {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_immediate_double_quoted_string"
-                  },
-                  "named": true,
-                  "value": "double_quoted_string"
-                },
-                {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_immediate_single_quoted_string"
-                  },
-                  "named": true,
-                  "value": "single_quoted_string"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_immediate_unquoted_string"
+                      },
+                      "named": true,
+                      "value": "unquoted_string"
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
                 }
               ]
             }
@@ -6520,10 +6560,6 @@
     ],
     [
       "target_artifact"
-    ],
-    [
-      "target_ref",
-      "unquoted_string"
     ],
     [
       "unquoted_string"

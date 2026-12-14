@@ -74,7 +74,6 @@ module.exports = grammar({
     [$.source_file, $._after_target],
     [$._top_block],
     [$.target_artifact],
-    [$.target_ref, $.unquoted_string],
     [$.unquoted_string],
     [$.unquoted_string_with_spaces],
     [$.variable, $._immediate_string_base],
@@ -760,16 +759,26 @@ module.exports = grammar({
           ),
         ),
       ),
+    // An unquoted part never follows another one: each unquoted part is as
+    // long as possible, so that a string has a single tree.
     string: ($) =>
       prec.dynamic(
         -1,
         seq(
-          choice($.unquoted_string, $.double_quoted_string, $.single_quoted_string),
+          choice(
+            $.unquoted_string,
+            seq(
+              choice($.double_quoted_string, $.single_quoted_string),
+              optional(alias($._immediate_unquoted_string, $.unquoted_string)),
+            ),
+          ),
           repeat(
-            choice(
-              alias($._immediate_unquoted_string, $.unquoted_string),
-              alias($._immediate_double_quoted_string, $.double_quoted_string),
-              alias($._immediate_single_quoted_string, $.single_quoted_string),
+            seq(
+              choice(
+                alias($._immediate_double_quoted_string, $.double_quoted_string),
+                alias($._immediate_single_quoted_string, $.single_quoted_string),
+              ),
+              optional(alias($._immediate_unquoted_string, $.unquoted_string)),
             ),
           ),
         ),
