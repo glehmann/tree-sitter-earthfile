@@ -1,0 +1,47 @@
+==================
+add command
+==================
+
+foo:
+    ADD a.txt /dest/
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (add_command
+            src: (string
+              (unquoted_string))
+            dest: (string
+              (unquoted_string))))))
+
+
+==================
+add command with options
+==================
+
+foo:
+    ADD --chown=1000 --chmod 644 a.txt b.txt /dest/
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (add_command
+            options: (options
+              (chown
+                value: (string
+                  (unquoted_string)))
+              (chmod
+                value: (string
+                  (unquoted_string))))
+            src: (string
+              (unquoted_string))
+            src: (string
+              (unquoted_string))
+            dest: (string
+              (unquoted_string))))))

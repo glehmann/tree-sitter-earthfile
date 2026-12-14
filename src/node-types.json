@@ -1,5 +1,41 @@
 [
   {
+    "type": "add_command",
+    "named": true,
+    "fields": {
+      "dest": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      },
+      "options": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "options",
+            "named": true
+          }
+        ]
+      },
+      "src": {
+        "multiple": true,
+        "required": true,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "arg_command",
     "named": true,
     "fields": {
@@ -43,6 +79,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "add_command",
+          "named": true
+        },
         {
           "type": "arg_command",
           "named": true
@@ -100,6 +140,10 @@
           "named": true
         },
         {
+          "type": "healthcheck_command",
+          "named": true
+        },
+        {
           "type": "host_command",
           "named": true
         },
@@ -124,6 +168,14 @@
           "named": true
         },
         {
+          "type": "onbuild_command",
+          "named": true
+        },
+        {
+          "type": "pipeline_command",
+          "named": true
+        },
+        {
           "type": "project_command",
           "named": true
         },
@@ -141,6 +193,18 @@
         },
         {
           "type": "set_command",
+          "named": true
+        },
+        {
+          "type": "shell_command",
+          "named": true
+        },
+        {
+          "type": "stopsignal_command",
+          "named": true
+        },
+        {
+          "type": "trigger_command",
           "named": true
         },
         {
@@ -934,6 +998,36 @@
     }
   },
   {
+    "type": "healthcheck_command",
+    "named": true,
+    "fields": {
+      "command": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "shell_fragment",
+            "named": true
+          },
+          {
+            "type": "string_array",
+            "named": true
+          }
+        ]
+      },
+      "options": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "options",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "host_command",
     "named": true,
     "fields": {
@@ -1145,6 +1239,22 @@
     "fields": {}
   },
   {
+    "type": "interval",
+    "named": true,
+    "fields": {
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "label",
     "named": true,
     "fields": {
@@ -1287,6 +1397,22 @@
     }
   },
   {
+    "type": "onbuild_command",
+    "named": true,
+    "fields": {
+      "command": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "shell_fragment",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "options",
     "named": true,
     "fields": {},
@@ -1391,6 +1517,10 @@
           "named": true
         },
         {
+          "type": "interval",
+          "named": true
+        },
+        {
           "type": "keep_own",
           "named": true
         },
@@ -1412,6 +1542,10 @@
         },
         {
           "type": "no_cache",
+          "named": true
+        },
+        {
+          "type": "no_pipeline_cache",
           "named": true
         },
         {
@@ -1451,6 +1585,10 @@
           "named": true
         },
         {
+          "type": "retries",
+          "named": true
+        },
+        {
           "type": "secret",
           "named": true
         },
@@ -1471,7 +1609,19 @@
           "named": true
         },
         {
+          "type": "start_interval",
+          "named": true
+        },
+        {
+          "type": "start_period",
+          "named": true
+        },
+        {
           "type": "symlink_no_follow",
+          "named": true
+        },
+        {
+          "type": "timeout",
           "named": true
         },
         {
@@ -1483,6 +1633,22 @@
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "pipeline_command",
+    "named": true,
+    "fields": {
+      "options": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "options",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -1539,6 +1705,22 @@
             "type": "image_spec",
             "named": true
           },
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "retries",
+    "named": true,
+    "fields": {
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
           {
             "type": "string",
             "named": true
@@ -1753,6 +1935,21 @@
     }
   },
   {
+    "type": "shell_command",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "string_array",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "shell_fragment",
     "named": true,
     "fields": {}
@@ -1792,6 +1989,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "add_command",
+          "named": true
+        },
         {
           "type": "arg_command",
           "named": true
@@ -1849,6 +2050,10 @@
           "named": true
         },
         {
+          "type": "healthcheck_command",
+          "named": true
+        },
+        {
           "type": "host_command",
           "named": true
         },
@@ -1873,6 +2078,14 @@
           "named": true
         },
         {
+          "type": "onbuild_command",
+          "named": true
+        },
+        {
+          "type": "pipeline_command",
+          "named": true
+        },
+        {
           "type": "project_command",
           "named": true
         },
@@ -1893,7 +2106,19 @@
           "named": true
         },
         {
+          "type": "shell_command",
+          "named": true
+        },
+        {
+          "type": "stopsignal_command",
+          "named": true
+        },
+        {
           "type": "target",
+          "named": true
+        },
+        {
+          "type": "trigger_command",
           "named": true
         },
         {
@@ -1925,6 +2150,54 @@
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "start_interval",
+    "named": true,
+    "fields": {
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "start_period",
+    "named": true,
+    "fields": {
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "stopsignal_command",
+    "named": true,
+    "fields": {
+      "signal": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -2098,10 +2371,62 @@
     }
   },
   {
+    "type": "timeout",
+    "named": true,
+    "fields": {
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "trigger_command",
+    "named": true,
+    "fields": {
+      "branch": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      },
+      "event": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "try_command",
     "named": true,
     "fields": {
       "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "block",
+            "named": true
+          }
+        ]
+      },
+      "catch": {
         "multiple": false,
         "required": false,
         "types": [
@@ -2401,6 +2726,10 @@
     "named": false
   },
   {
+    "type": "--interval",
+    "named": false
+  },
+  {
     "type": "--load",
     "named": false
   },
@@ -2421,6 +2750,10 @@
     "named": false
   },
   {
+    "type": "--retries",
+    "named": false
+  },
+  {
     "type": "--secret",
     "named": false
   },
@@ -2437,7 +2770,19 @@
     "named": false
   },
   {
+    "type": "--start-interval",
+    "named": false
+  },
+  {
+    "type": "--start-period",
+    "named": false
+  },
+  {
     "type": "--target",
+    "named": false
+  },
+  {
+    "type": "--timeout",
     "named": false
   },
   {
@@ -2465,6 +2810,10 @@
     "named": false
   },
   {
+    "type": "ADD",
+    "named": false
+  },
+  {
     "type": "ARG",
     "named": false
   },
@@ -2482,6 +2831,10 @@
   },
   {
     "type": "CACHE",
+    "named": false
+  },
+  {
+    "type": "CATCH",
     "named": false
   },
   {
@@ -2549,6 +2902,10 @@
     "named": false
   },
   {
+    "type": "HEALTHCHECK",
+    "named": false
+  },
+  {
     "type": "HOST",
     "named": false
   },
@@ -2577,6 +2934,18 @@
     "named": false
   },
   {
+    "type": "NONE",
+    "named": false
+  },
+  {
+    "type": "ONBUILD",
+    "named": false
+  },
+  {
+    "type": "PIPELINE",
+    "named": false
+  },
+  {
     "type": "PROJECT",
     "named": false
   },
@@ -2594,6 +2963,18 @@
   },
   {
     "type": "SET",
+    "named": false
+  },
+  {
+    "type": "SHELL",
+    "named": false
+  },
+  {
+    "type": "STOPSIGNAL",
+    "named": false
+  },
+  {
+    "type": "TRIGGER",
     "named": false
   },
   {
@@ -2701,6 +3082,10 @@
   },
   {
     "type": "no_cache",
+    "named": true
+  },
+  {
+    "type": "no_pipeline_cache",
     "named": true
   },
   {

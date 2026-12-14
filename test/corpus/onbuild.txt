@@ -1,0 +1,15 @@
+==================
+onbuild command
+==================
+
+foo:
+    ONBUILD RUN echo hello
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (onbuild_command
+            command: (shell_fragment)))))

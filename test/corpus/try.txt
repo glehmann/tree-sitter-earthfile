@@ -24,3 +24,60 @@ foo:
                 src: (string
                   (unquoted_string))))))))
 
+
+==================
+try command with catch
+==================
+
+foo:
+    TRY
+        RUN false
+    CATCH
+        SAVE ARTIFACT a AS LOCAL a
+    FINALLY
+        SAVE ARTIFACT b AS LOCAL b
+    END
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (try_command
+            body: (block
+              (run_command
+                command: (shell_fragment)))
+            catch: (block
+              (save_artifact_command
+                src: (string
+                  (unquoted_string))
+                local_dest: (string
+                  (unquoted_string))))
+            finally: (block
+              (save_artifact_command
+                src: (string
+                  (unquoted_string))
+                local_dest: (string
+                  (unquoted_string))))))))
+
+
+==================
+try command alone
+==================
+
+foo:
+    TRY
+        RUN false
+    END
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (try_command
+            body: (block
+              (run_command
+                command: (shell_fragment)))))))

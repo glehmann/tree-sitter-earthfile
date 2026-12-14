@@ -409,6 +409,79 @@
         ]
       }
     },
+    "add_command": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "ADD"
+        },
+        {
+          "type": "FIELD",
+          "name": "options",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "add_options"
+                },
+                "named": true,
+                "value": "options"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
+          }
+        },
+        {
+          "type": "REPEAT1",
+          "content": {
+            "type": "FIELD",
+            "name": "src",
+            "content": {
+              "type": "SYMBOL",
+              "name": "string"
+            }
+          }
+        },
+        {
+          "type": "FIELD",
+          "name": "dest",
+          "content": {
+            "type": "SYMBOL",
+            "name": "string"
+          }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_eol"
+        }
+      ]
+    },
+    "add_options": {
+      "type": "REPEAT1",
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "chmod"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "chown"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "unknown_option"
+          }
+        ]
+      }
+    },
     "cache_command": {
       "type": "SEQ",
       "members": [
@@ -1190,6 +1263,107 @@
         ]
       }
     },
+    "healthcheck_command": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "HEALTHCHECK"
+        },
+        {
+          "type": "FIELD",
+          "name": "options",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "healthcheck_options"
+                },
+                "named": true,
+                "value": "options"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "NONE"
+            },
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "STRING",
+                  "value": "CMD"
+                },
+                {
+                  "type": "FIELD",
+                  "name": "command",
+                  "content": {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "string_array"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "shell_fragment"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_eol"
+        }
+      ]
+    },
+    "healthcheck_options": {
+      "type": "REPEAT1",
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "interval"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "retries"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "start_interval"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "start_period"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "timeout"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "unknown_option"
+          }
+        ]
+      }
+    },
     "host_command": {
       "type": "SEQ",
       "members": [
@@ -1428,6 +1602,81 @@
           "name": "_eol"
         }
       ]
+    },
+    "onbuild_command": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "ONBUILD"
+        },
+        {
+          "type": "FIELD",
+          "name": "command",
+          "content": {
+            "type": "SYMBOL",
+            "name": "shell_fragment"
+          }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_eol"
+        }
+      ]
+    },
+    "pipeline_command": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "PIPELINE"
+        },
+        {
+          "type": "FIELD",
+          "name": "options",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "pipeline_options"
+                },
+                "named": true,
+                "value": "options"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
+          }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_eol"
+        }
+      ]
+    },
+    "pipeline_options": {
+      "type": "REPEAT1",
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "no_pipeline_cache"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "push"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "unknown_option"
+          }
+        ]
+      }
     },
     "run_command": {
       "type": "SEQ",
@@ -1801,6 +2050,81 @@
         }
       ]
     },
+    "shell_command": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "SHELL"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "string_array"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_eol"
+        }
+      ]
+    },
+    "stopsignal_command": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "STOPSIGNAL"
+        },
+        {
+          "type": "FIELD",
+          "name": "signal",
+          "content": {
+            "type": "SYMBOL",
+            "name": "string"
+          }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_eol"
+        }
+      ]
+    },
+    "trigger_command": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "TRIGGER"
+        },
+        {
+          "type": "FIELD",
+          "name": "event",
+          "content": {
+            "type": "SYMBOL",
+            "name": "string"
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "branch",
+              "content": {
+                "type": "SYMBOL",
+                "name": "string"
+              }
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_eol"
+        }
+      ]
+    },
     "try_command": {
       "type": "SEQ",
       "members": [
@@ -1829,33 +2153,88 @@
           ]
         },
         {
-          "type": "STRING",
-          "value": "FINALLY"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_eol"
-        },
-        {
-          "type": "FIELD",
-          "name": "finally",
-          "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "ALIAS",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "try_command_finally_block"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "STRING",
+                  "value": "CATCH"
                 },
-                "named": true,
-                "value": "block"
-              },
-              {
-                "type": "BLANK"
-              }
-            ]
-          }
+                {
+                  "type": "SYMBOL",
+                  "name": "_eol"
+                },
+                {
+                  "type": "FIELD",
+                  "name": "catch",
+                  "content": {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_save_artifact_block"
+                        },
+                        "named": true,
+                        "value": "block"
+                      },
+                      {
+                        "type": "BLANK"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "STRING",
+                  "value": "FINALLY"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_eol"
+                },
+                {
+                  "type": "FIELD",
+                  "name": "finally",
+                  "content": {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_save_artifact_block"
+                        },
+                        "named": true,
+                        "value": "block"
+                      },
+                      {
+                        "type": "BLANK"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
         },
         {
           "type": "STRING",
@@ -1867,7 +2246,7 @@
         }
       ]
     },
-    "try_command_finally_block": {
+    "_save_artifact_block": {
       "type": "REPEAT1",
       "content": {
         "type": "CHOICE",
@@ -2157,6 +2536,10 @@
             },
             {
               "type": "SYMBOL",
+              "name": "add_command"
+            },
+            {
+              "type": "SYMBOL",
               "name": "arg_command"
             },
             {
@@ -2213,6 +2596,10 @@
             },
             {
               "type": "SYMBOL",
+              "name": "healthcheck_command"
+            },
+            {
+              "type": "SYMBOL",
               "name": "host_command"
             },
             {
@@ -2237,6 +2624,14 @@
             },
             {
               "type": "SYMBOL",
+              "name": "onbuild_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "pipeline_command"
+            },
+            {
+              "type": "SYMBOL",
               "name": "project_command"
             },
             {
@@ -2254,6 +2649,18 @@
             {
               "type": "SYMBOL",
               "name": "set_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "shell_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "stopsignal_command"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "trigger_command"
             },
             {
               "type": "SYMBOL",
@@ -2292,6 +2699,10 @@
           {
             "type": "CHOICE",
             "members": [
+              {
+                "type": "SYMBOL",
+                "name": "add_command"
+              },
               {
                 "type": "SYMBOL",
                 "name": "arg_command"
@@ -2350,6 +2761,10 @@
               },
               {
                 "type": "SYMBOL",
+                "name": "healthcheck_command"
+              },
+              {
+                "type": "SYMBOL",
                 "name": "host_command"
               },
               {
@@ -2374,6 +2789,14 @@
               },
               {
                 "type": "SYMBOL",
+                "name": "onbuild_command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "pipeline_command"
+              },
+              {
+                "type": "SYMBOL",
                 "name": "project_command"
               },
               {
@@ -2391,6 +2814,18 @@
               {
                 "type": "SYMBOL",
                 "name": "set_command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "shell_command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "stopsignal_command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "trigger_command"
               },
               {
                 "type": "SYMBOL",
@@ -2426,6 +2861,10 @@
                 {
                   "type": "SYMBOL",
                   "name": "_eol"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "add_command"
                 },
                 {
                   "type": "SYMBOL",
@@ -2485,6 +2924,10 @@
                 },
                 {
                   "type": "SYMBOL",
+                  "name": "healthcheck_command"
+                },
+                {
+                  "type": "SYMBOL",
                   "name": "host_command"
                 },
                 {
@@ -2509,6 +2952,14 @@
                 },
                 {
                   "type": "SYMBOL",
+                  "name": "onbuild_command"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "pipeline_command"
+                },
+                {
+                  "type": "SYMBOL",
                   "name": "project_command"
                 },
                 {
@@ -2526,6 +2977,18 @@
                 {
                   "type": "SYMBOL",
                   "name": "set_command"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "shell_command"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "stopsignal_command"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "trigger_command"
                 },
                 {
                   "type": "SYMBOL",
@@ -2571,6 +3034,10 @@
               {
                 "type": "SYMBOL",
                 "name": "_eol"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "add_command"
               },
               {
                 "type": "SYMBOL",
@@ -2630,6 +3097,10 @@
               },
               {
                 "type": "SYMBOL",
+                "name": "healthcheck_command"
+              },
+              {
+                "type": "SYMBOL",
                 "name": "host_command"
               },
               {
@@ -2654,6 +3125,14 @@
               },
               {
                 "type": "SYMBOL",
+                "name": "onbuild_command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "pipeline_command"
+              },
+              {
+                "type": "SYMBOL",
                 "name": "project_command"
               },
               {
@@ -2671,6 +3150,18 @@
               {
                 "type": "SYMBOL",
                 "name": "set_command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "shell_command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "stopsignal_command"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "trigger_command"
               },
               {
                 "type": "SYMBOL",
@@ -4572,6 +5063,49 @@
         }
       ]
     },
+    "interval": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "TOKEN",
+          "content": {
+            "type": "PREC",
+            "value": 5,
+            "content": {
+              "type": "STRING",
+              "value": "--interval"
+            }
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": " "
+              }
+            },
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": "="
+              }
+            }
+          ]
+        },
+        {
+          "type": "FIELD",
+          "name": "value",
+          "content": {
+            "type": "SYMBOL",
+            "name": "string"
+          }
+        }
+      ]
+    },
     "keep_own": {
       "type": "TOKEN",
       "content": {
@@ -4803,6 +5337,17 @@
         "content": {
           "type": "STRING",
           "value": "--pass-args"
+        }
+      }
+    },
+    "no_pipeline_cache": {
+      "type": "TOKEN",
+      "content": {
+        "type": "PREC",
+        "value": 5,
+        "content": {
+          "type": "STRING",
+          "value": "--no-pipeline-cache"
         }
       }
     },
@@ -5131,6 +5676,49 @@
         }
       ]
     },
+    "retries": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "TOKEN",
+          "content": {
+            "type": "PREC",
+            "value": 5,
+            "content": {
+              "type": "STRING",
+              "value": "--retries"
+            }
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": " "
+              }
+            },
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": "="
+              }
+            }
+          ]
+        },
+        {
+          "type": "FIELD",
+          "name": "value",
+          "content": {
+            "type": "SYMBOL",
+            "name": "string"
+          }
+        }
+      ]
+    },
     "sharing": {
       "type": "SEQ",
       "members": [
@@ -5181,6 +5769,92 @@
         }
       }
     },
+    "start_interval": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "TOKEN",
+          "content": {
+            "type": "PREC",
+            "value": 5,
+            "content": {
+              "type": "STRING",
+              "value": "--start-interval"
+            }
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": " "
+              }
+            },
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": "="
+              }
+            }
+          ]
+        },
+        {
+          "type": "FIELD",
+          "name": "value",
+          "content": {
+            "type": "SYMBOL",
+            "name": "string"
+          }
+        }
+      ]
+    },
+    "start_period": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "TOKEN",
+          "content": {
+            "type": "PREC",
+            "value": 5,
+            "content": {
+              "type": "STRING",
+              "value": "--start-period"
+            }
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": " "
+              }
+            },
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": "="
+              }
+            }
+          ]
+        },
+        {
+          "type": "FIELD",
+          "name": "value",
+          "content": {
+            "type": "SYMBOL",
+            "name": "string"
+          }
+        }
+      ]
+    },
     "symlink_no_follow": {
       "type": "TOKEN",
       "content": {
@@ -5191,6 +5865,49 @@
           "value": "--symlink-no-follow"
         }
       }
+    },
+    "timeout": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "TOKEN",
+          "content": {
+            "type": "PREC",
+            "value": 5,
+            "content": {
+              "type": "STRING",
+              "value": "--timeout"
+            }
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": " "
+              }
+            },
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": "="
+              }
+            }
+          ]
+        },
+        {
+          "type": "FIELD",
+          "name": "value",
+          "content": {
+            "type": "SYMBOL",
+            "name": "string"
+          }
+        }
+      ]
     },
     "unknown_option": {
       "type": "SEQ",

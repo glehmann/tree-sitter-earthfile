@@ -1,0 +1,17 @@
+==================
+shell command
+==================
+
+foo:
+    SHELL ["/bin/bash", "-c"]
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (shell_command
+            (string_array
+              (double_quoted_string)
+              (double_quoted_string))))))

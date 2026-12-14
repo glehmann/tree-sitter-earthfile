@@ -1,0 +1,16 @@
+==================
+stopsignal command
+==================
+
+foo:
+    STOPSIGNAL SIGTERM
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (stopsignal_command
+            signal: (string
+              (unquoted_string))))))

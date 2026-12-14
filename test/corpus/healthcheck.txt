@@ -1,0 +1,84 @@
+==================
+healthcheck command
+==================
+
+foo:
+    HEALTHCHECK CMD curl -f http://localhost/ || exit 1
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (healthcheck_command
+            command: (shell_fragment)))))
+
+
+==================
+healthcheck command with options
+==================
+
+foo:
+    HEALTHCHECK --interval=5s --timeout 3s --start-period=1s --start-interval=1s --retries=3 CMD curl -f http://localhost/
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (healthcheck_command
+            options: (options
+              (interval
+                value: (string
+                  (unquoted_string)))
+              (timeout
+                value: (string
+                  (unquoted_string)))
+              (start_period
+                value: (string
+                  (unquoted_string)))
+              (start_interval
+                value: (string
+                  (unquoted_string)))
+              (retries
+                value: (string
+                  (unquoted_string))))
+            command: (shell_fragment)))))
+
+
+==================
+healthcheck command array variant
+==================
+
+foo:
+    HEALTHCHECK CMD ["curl", "-f", "http://localhost/"]
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (healthcheck_command
+            command: (string_array
+              (double_quoted_string)
+              (double_quoted_string)
+              (double_quoted_string))))))
+
+
+==================
+healthcheck none
+==================
+
+foo:
+    HEALTHCHECK NONE
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (healthcheck_command))))

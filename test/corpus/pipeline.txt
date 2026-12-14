@@ -1,0 +1,53 @@
+==================
+pipeline command
+==================
+
+foo:
+    PIPELINE
+    TRIGGER manual
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (pipeline_command)
+          (trigger_command
+            event: (string
+              (unquoted_string))))))
+
+
+==================
+pipeline command with options
+==================
+
+foo:
+    PIPELINE --push --no-pipeline-cache
+    TRIGGER pr main
+    TRIGGER push main
+    BUILD +bar
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (pipeline_command
+            options: (options
+              (push)
+              (no_pipeline_cache)))
+          (trigger_command
+            event: (string
+              (unquoted_string))
+            branch: (string
+              (unquoted_string)))
+          (trigger_command
+            event: (string
+              (unquoted_string))
+            branch: (string
+              (unquoted_string)))
+          (build_command
+            (target_ref
+              name: (identifier))))))

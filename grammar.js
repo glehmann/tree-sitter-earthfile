@@ -16,6 +16,7 @@ function extra_immediate_tokens(except) {
 // The commands of a block.
 function commands($) {
   return [
+    $.add_command,
     $.arg_command,
     $.build_command,
     $.cache_command,
@@ -30,17 +31,23 @@ function commands($) {
     $.from_dockerfile_command,
     $.function_command,
     $.git_clone_command,
+    $.healthcheck_command,
     $.host_command,
     $.if_command,
     $.import_command,
     $.let_command,
     $.label_command,
     $.locally_command,
+    $.onbuild_command,
+    $.pipeline_command,
     $.project_command,
     $.run_command,
     $.save_artifact_command,
     $.save_image_command,
     $.set_command,
+    $.shell_command,
+    $.stopsignal_command,
+    $.trigger_command,
     $.try_command,
     $.user_command,
     $.volume_command,
@@ -136,6 +143,18 @@ module.exports = grammar({
       repeat1(
         choice($.auto_skip, $.allow_privileged, $.build_arg_deprecated, $.pass_args, $.platform, $.unknown_option),
       ),
+
+    // Earthly parses ADD, ONBUILD, SHELL and STOPSIGNAL, but does not support
+    // them: they take the arguments they have in a Dockerfile.
+    add_command: ($) =>
+      seq(
+        "ADD",
+        field("options", optional(alias($.add_options, $.options))),
+        repeat1(field("src", $.string)),
+        field("dest", $.string),
+        $._eol,
+      ),
+    add_options: ($) => repeat1(choice($.chmod, $.chown, $.unknown_option)),
 
     cache_command: ($) =>
       seq(
@@ -246,6 +265,16 @@ module.exports = grammar({
       ),
     git_clone_options: ($) => repeat1(choice($.branch, $.keep_ts, $.unknown_option)),
 
+    healthcheck_command: ($) =>
+      seq(
+        "HEALTHCHECK",
+        field("options", optional(alias($.healthcheck_options, $.options))),
+        choice("NONE", seq("CMD", field("command", choice($.string_array, $.shell_fragment)))),
+        $._eol,
+      ),
+    healthcheck_options: ($) =>
+      repeat1(choice($.interval, $.retries, $.start_interval, $.start_period, $.timeout, $.unknown_option)),
+
     host_command: ($) => seq("HOST", field("name", $.string), field("ip", $.string), $._eol),
 
     if_command: ($) =>
@@ -280,6 +309,12 @@ module.exports = grammar({
     label_command: ($) => seq("LABEL", repeat($.label), $._eol),
 
     locally_command: ($) => seq("LOCALLY", $._eol),
+
+    onbuild_command: ($) => seq("ONBUILD", field("command", $.shell_fragment), $._eol),
+
+    pipeline_command: ($) =>
+      seq("PIPELINE", field("options", optional(alias($.pipeline_options, $.options))), $._eol),
+    pipeline_options: ($) => repeat1(choice($.no_pipeline_cache, $.push, $.unknown_option)),
 
     run_command: ($) =>
       seq(
@@ -340,18 +375,25 @@ module.exports = grammar({
         $._eol,
       ),
 
+    shell_command: ($) => seq("SHELL", $.string_array, $._eol),
+
+    stopsignal_command: ($) => seq("STOPSIGNAL", field("signal", $.string), $._eol),
+
+    trigger_command: ($) =>
+      seq("TRIGGER", field("event", $.string), optional(field("branch", $.string)), $._eol),
+
     try_command: ($) =>
       seq(
         "TRY",
         $._eol,
         optional(field("body", $.block)),
-        "FINALLY",
-        $._eol,
-        field("finally", optional(alias($.try_command_finally_block, $.block))),
+        optional(seq("CATCH", $._eol, field("catch", optional(alias($._save_artifact_block, $.block))))),
+        optional(seq("FINALLY", $._eol, field("finally", optional(alias($._save_artifact_block, $.block))))),
         "END",
         $._eol,
       ),
-    try_command_finally_block: ($) => repeat1(choice($.save_artifact_command, $._eol)),
+    // The CATCH and FINALLY blocks only hold SAVE ARTIFACT commands.
+    _save_artifact_block: ($) => repeat1(choice($.save_artifact_command, $._eol)),
 
     user_command: ($) =>
       seq(
@@ -582,6 +624,8 @@ module.exports = grammar({
     id: ($) => seq(token(prec(5, "--id")), choice(token.immediate(" "), token.immediate("=")), $.identifier),
     if_exists: (_) => token(prec(5, "--if-exists")),
     interactive: (_) => choice(token(prec(5, "--interactive")), token(prec(5, "--interactive-keep"))),
+    interval: ($) =>
+      seq(token(prec(5, "--interval")), choice(token.immediate(" "), token.immediate("=")), field("value", $.string)),
     keep_own: (_) => token(prec(5, "--keep-own")),
     keep_ts: (_) => token(prec(5, "--keep-ts")),
     load: ($) =>
@@ -598,6 +642,7 @@ module.exports = grammar({
     oidc: ($) =>
       seq(token(prec(5, "--oidc")), choice(token.immediate(" "), token.immediate("=")), field("spec", $.string)),
     pass_args: (_) => token(prec(5, "--pass-args")),
+    no_pipeline_cache: (_) => token(prec(5, "--no-pipeline-cache")),
     persist: (_) => token(prec(5, "--persist")),
     platform: ($) =>
       seq(token(prec(5, "--platform")), choice(token.immediate(" "), token.immediate("=")), field("value", $.string)),
@@ -624,9 +669,17 @@ module.exports = grammar({
       seq(token(prec(5, "--sep")), choice(token.immediate(" "), token.immediate("=")), field("value", $.string)),
     service: ($) =>
       seq(token(prec(5, "--service")), choice(token.immediate(" "), token.immediate("=")), field("value", $.string)),
+    retries: ($) =>
+      seq(token(prec(5, "--retries")), choice(token.immediate(" "), token.immediate("=")), field("value", $.string)),
     sharing: ($) => seq(token(prec(5, "--sharing")), choice(token.immediate(" "), token.immediate("=")), $.identifier),
     ssh: (_) => token(prec(5, "--ssh")),
+    start_interval: ($) =>
+      seq(token(prec(5, "--start-interval")), choice(token.immediate(" "), token.immediate("=")), field("value", $.string)),
+    start_period: ($) =>
+      seq(token(prec(5, "--start-period")), choice(token.immediate(" "), token.immediate("=")), field("value", $.string)),
     symlink_no_follow: (_) => token(prec(5, "--symlink-no-follow")),
+    timeout: ($) =>
+      seq(token(prec(5, "--timeout")), choice(token.immediate(" "), token.immediate("=")), field("value", $.string)),
     unknown_option: ($) =>
       seq(token(prec(3, /--[a-z0-9-]*/)), optional(seq(token.immediate("="), field("value", $.string)))),
     without_earthly_labels: (_) => token(prec(5, "--without-earthly-labels")),
