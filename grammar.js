@@ -68,10 +68,13 @@ module.exports = grammar({
 
   conflicts: ($) => [
     [$._immediate_identifier, $._immediate_string_base],
+    [$._immediate_identifier, $.unquoted_string],
     [$._immediate_string_base, $.identifier],
     [$._string_base],
     [$._string_base, $.identifier],
     [$.build_arg],
+    [$.earthfile_ref, $._expansions],
+    [$.earthfile_ref, $.image_name],
     [$.earthfile_ref, $.image_name, $.unquoted_string],
     [$.earthfile_ref, $.unquoted_string],
     [$.image_name, $.unquoted_string],
@@ -142,7 +145,7 @@ module.exports = grammar({
       seq(
         "BUILD",
         field("options", optional(alias($.build_options, $.options))),
-        choice($.target_ref, $.string),
+        choice($.target_ref, alias($._expanded_ref, $.string), alias($._quoted_ref, $.string)),
         optional($.build_args),
         $._eol,
       ),
@@ -205,7 +208,7 @@ module.exports = grammar({
       seq(
         "DO",
         field("options", optional(alias($.do_options, $.options))),
-        alias($.target_ref, $.function_ref),
+        choice(alias($.target_ref, $.function_ref), alias($._quoted_ref, $.string)),
         optional($.build_args),
         $._eol,
       ),
@@ -242,7 +245,7 @@ module.exports = grammar({
       seq(
         "FROM",
         field("options", optional(alias($.from_options, $.options))),
-        choice($.target_ref, $.image_spec, $.string),
+        choice($.target_ref, $.image_spec, alias($._quoted_ref, $.string)),
         optional($.build_args),
         $._eol,
       ),
@@ -463,15 +466,17 @@ module.exports = grammar({
     else_block: ($) => seq("ELSE", $._eol, field("body", optional($.block))),
 
     // command elements
+    // The name of a target in a reference, which may hold expansions.
     _immediate_identifier: ($) =>
       seq(
-        $._immediate_string_base_alpha,
+        choice($._immediate_string_base_alpha, alias($._immediate_expansion, $.expansion)),
         repeat(
           choice(
             $._immediate_string_base_alpha,
             $._immediate_string_base_num,
             token.immediate("."),
             token.immediate("-"),
+            alias($._immediate_expansion, $.expansion),
           ),
         ),
       ),
@@ -510,20 +515,29 @@ module.exports = grammar({
       ),
     image_name: ($) =>
       seq(
-        $._string_base,
+        choice($._string_base, $.expansion),
         repeat(
-          prec.left(choice($._immediate_string_base, token.immediate("/"), token.immediate("-"), token.immediate("."))),
+          prec.left(
+            choice(
+              $._immediate_string_base,
+              token.immediate("/"),
+              token.immediate("-"),
+              token.immediate("."),
+              alias($._immediate_expansion, $.expansion),
+            ),
+          ),
         ),
       ),
     image_tag: ($) =>
       seq(
-        choice($._immediate_string_base_alpha, $._immediate_string_base_num),
+        choice($._immediate_string_base_alpha, $._immediate_string_base_num, alias($._immediate_expansion, $.expansion)),
         repeat(
           choice(
             $._immediate_string_base_alpha,
             $._immediate_string_base_num,
             token.immediate("."),
             token.immediate("-"),
+            alias($._immediate_expansion, $.expansion),
           ),
         ),
       ),
@@ -552,6 +566,13 @@ module.exports = grammar({
         10,
         choice(seq("[", "]"), seq("[", repeat(seq($.double_quoted_string, ",")), $.double_quoted_string, "]")),
       ),
+    // A reference may be a string that only holds expansions, like "$TARGET",
+    // or a quoted string. It is not any string, which would also match a
+    // reference like "+foo": the parser would then keep two versions of the
+    // command up to its end.
+    _expanded_ref: ($) => alias($._expansions, $.unquoted_string),
+    _quoted_ref: ($) => choice($.double_quoted_string, $.single_quoted_string),
+    _expansions: ($) => seq($.expansion, repeat(alias($._immediate_expansion, $.expansion))),
     target_ref: ($) =>
       seq(
         optional(field("earthfile", $.earthfile_ref)),

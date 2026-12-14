@@ -126,10 +126,12 @@ foo:
                 (expansion
                   (variable))))
             (line_continuation)
-            src: (string
-              (unquoted_string
-                (expansion
-                  (variable))))
+            src: (target_artifact
+              (target_ref
+                name: (identifier
+                  (expansion
+                    (variable))))
+              (unquoted_string))
             (line_continuation)
             src: (string
               (unquoted_string
@@ -142,12 +144,13 @@ foo:
                   (variable))))
             (line_continuation)
             src: (target_artifact_build_args
-              (string
-                (unquoted_string
-                  (expansion
-                    (variable))
+              (target_ref
+                name: (identifier
                   (expansion
                     (variable))))
+              (unquoted_string
+                (expansion
+                  (variable)))
               (build_args
                 (build_arg
                   name: (variable)
