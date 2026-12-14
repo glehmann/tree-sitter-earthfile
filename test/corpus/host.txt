@@ -12,7 +12,32 @@ foo:
         name: (identifier)
         (block
           (host_command
-            name: (identifier)
+            name: (string
+              (unquoted_string))
             ip: (string
               (unquoted_string))))))
 
+
+
+==================
+host command with expansions
+==================
+
+foo:
+  HOST $name.example.com ${ip}
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (host_command
+            name: (string
+              (unquoted_string
+                (expansion
+                  (variable))))
+            ip: (string
+              (unquoted_string
+                (expansion
+                  (variable))))))))
