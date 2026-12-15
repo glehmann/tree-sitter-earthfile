@@ -24,6 +24,10 @@ Homepage = "https://github.com/tree-sitter/tree-sitter-earthfile"
 [project.optional-dependencies]
 core = ["tree-sitter~=0.24"]
 
+# The tools of the CI. Dependabot updates the versions in uv.lock.
+[dependency-groups]
+dev = ["zizmor>=1.33.1; python_version >= '3.11'"]
+
 [tool.cibuildwheel]
 build = "cp310-*"
 build-frontend = "build"
