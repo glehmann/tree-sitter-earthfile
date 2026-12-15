@@ -1,7 +1,4 @@
-use std::io::Write;
-
 use clap::{Args, Parser};
-use toml_edit::{value, DocumentMut};
 use xshell::{cmd, Shell};
 
 /// Utility commands
@@ -10,7 +7,7 @@ use xshell::{cmd, Shell};
 #[command(name = "cargo xtask")]
 #[command(bin_name = "cargo xtask")]
 enum Command {
-    /// Bump the version and create a new draft release on github
+    /// Bump the version, then tag and push the release
     Release(Release),
 }
 
@@ -32,28 +29,14 @@ fn release(args: &Release) -> anyhow::Result<()> {
     let sh = Shell::new()?;
     let version = &args.version;
 
-    // update package.json
-    cmd!(sh, "npm version --no-git-tag-version {version}").run()?;
+    // Work on the stable branch rather than on a detached HEAD, so that the
+    // commit moves the branch.
+    cmd!(sh, "git checkout stable").run()?;
+    cmd!(sh, "git pull origin stable").run()?;
 
-    // update the workspace Cargo.toml
-    let toml = std::fs::read_to_string("Cargo.toml")?;
-    let mut doc = toml.parse::<DocumentMut>()?;
-    doc["workspace"]["package"]["version"] = value(&args.version);
-    std::fs::File::create("Cargo.toml")?.write_all(doc.to_string().as_bytes())?;
-
-    // update pyproject.toml
-    let toml = std::fs::read_to_string("pyproject.toml")?;
-    let mut doc = toml.parse::<DocumentMut>()?;
-    doc["project"]["version"] = value(&args.version);
-    std::fs::File::create("pyproject.toml")?.write_all(doc.to_string().as_bytes())?;
-
-    // update Makefile
-    let content = std::fs::read_to_string("Makefile")?;
-    let re = regex::Regex::new(r"VERSION := \d+\.\d+\.\d+").unwrap();
-    let content = re
-        .replace_all(&content, format!("VERSION := {version}"))
-        .to_string();
-    std::fs::write("Makefile", content)?;
+    // update the version in all the package files, and in the npm lock file
+    cmd!(sh, "tree-sitter version {version}").run()?;
+    cmd!(sh, "npm install --package-lock-only --ignore-scripts").run()?;
 
     // generate the parser and run tree-sitter tests
     cmd!(sh, "tree-sitter generate").run()?;
@@ -63,11 +46,11 @@ fn release(args: &Release) -> anyhow::Result<()> {
     cmd!(sh, "cargo test").run()?;
 
     // commit, tag and push
-    let message = format!("bump version to {version}");
+    let message = format!("Bump version to {version}");
     cmd!(sh, "git commit -am {message}").run()?;
     cmd!(sh, "git tag -am {version} {version}").run()?;
-    cmd!(sh, "git push").run()?;
-    cmd!(sh, "git push --tags").run()?;
+    cmd!(sh, "git push origin stable {version}").run()?;
+    eprintln!("Now wait for the release workflow to publish the packages");
 
     Ok(())
 }
