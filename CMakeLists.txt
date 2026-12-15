@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.13)
 
 project(tree-sitter-earthfile
-        VERSION "0.6.0"
+        VERSION "0.7.1"
         DESCRIPTION "Earthfile grammar for tree-sitter"
         HOMEPAGE_URL "https://github.com/glehmann/tree-sitter-earthfile"
         LANGUAGES C)
