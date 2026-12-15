@@ -30,11 +30,13 @@
   },
   "files": [
     "grammar.js",
+    "tree-sitter.json",
     "binding.gyp",
     "prebuilds/**",
     "bindings/node/*",
     "queries/*",
-    "src/**"
+    "src/**",
+    "*.wasm"
   ],
   "repository": "https://github.com/glehmann/tree-sitter-earthfile",
   "tree-sitter": [
