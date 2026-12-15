@@ -11,6 +11,9 @@ on:
   schedule:
     - cron: '20 7 * * *'
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Run tests
@@ -20,16 +23,18 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-2022, macos-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # The v1 tag cannot read the configuration path of tree-sitter 0.26 and
-      # later, which prints it on stderr. This commit of main can.
-      - uses: tree-sitter/setup-action/cli@faab9a23fa6195da0f1cf868219cc1e89f238d3d
-      - uses: tree-sitter/parser-test-action@v2
+      # later, which prints it on stderr. The v2 tag can.
+      - uses: tree-sitter/setup-action/cli@faab9a23fa6195da0f1cf868219cc1e89f238d3d # v2
+      - uses: tree-sitter/parser-test-action@aba4a3de737f86f8ce83be38166a1ab521d4c960 # v2
         with:
           test-node: true
           test-rust: ${{ matrix.os != 'windows-2022' }}
           test-python: true
-      - uses: tree-sitter/parse-action@v3
+      - uses: tree-sitter/parse-action@8767c35eb99056fd68400fa507b2713cb1332bcb # v3
         with:
           files: |-
             test/earthly/**
