@@ -34,7 +34,7 @@ jobs:
           test-node: true
           test-rust: ${{ matrix.os != 'windows-2022' }}
           test-python: true
-      - uses: tree-sitter/parse-action@8767c35eb99056fd68400fa507b2713cb1332bcb # v3
+      - uses: tree-sitter/parse-action@47beaa8ba0b5c8b44ef0879b2f647ca7f0a1257d # v5
         with:
           files: |-
             test/earthly/**
