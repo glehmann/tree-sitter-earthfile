@@ -1,0 +1,33 @@
+name: dependabot
+
+# Merge the minor and patch updates of the GitHub Actions and of zizmor once
+# the CI passes. They only change the CI, which tests them. The other updates
+# change what the users get, so they stay manual. This includes the updates
+# of uv for the dependencies of the Python package.
+
+on: pull_request
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    name: Enable auto-merge
+    # The author of the pull request, unlike the actor, cannot be spoofed by
+    # someone who updates the branch of Dependabot.
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        id: metadata
+      - if: >-
+          (steps.metadata.outputs.package-ecosystem == 'github_actions'
+          || (steps.metadata.outputs.package-ecosystem == 'uv'
+          && steps.metadata.outputs.dependency-names == 'zizmor'))
+          && steps.metadata.outputs.update-type != 'version-update:semver-major'
+        run: gh pr merge --auto --rebase "$PR_URL"
+        env:
+          PR_URL: ${{github.event.pull_request.html_url}}
+          GH_TOKEN: ${{github.token}}
