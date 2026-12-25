@@ -3913,9 +3913,13 @@
                         "value": 15,
                         "content": {
                           "type": "PATTERN",
-                          "value": "[^\"\\\\]+"
+                          "value": "[^\"\\\\\\x00\\r\\n]+"
                         }
                       }
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "_double_quoted_eol"
                     },
                     {
                       "type": "SYMBOL",
@@ -3943,15 +3947,12 @@
                   "type": "CHOICE",
                   "members": [
                     {
-                      "type": "IMMEDIATE_TOKEN",
-                      "content": {
-                        "type": "PREC",
-                        "value": 15,
-                        "content": {
-                          "type": "PATTERN",
-                          "value": "[^'\\\\]+"
-                        }
-                      }
+                      "type": "SYMBOL",
+                      "name": "_single_quoted_content"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "_single_quoted_eol"
                     },
                     {
                       "type": "SYMBOL",
@@ -6104,9 +6105,13 @@
                     "value": 15,
                     "content": {
                       "type": "PATTERN",
-                      "value": "[^\"\\\\\\$]+"
+                      "value": "[^\"\\\\\\$\\x00\\r\\n]+"
                     }
                   }
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_double_quoted_eol"
                 },
                 {
                   "type": "ALIAS",
@@ -6161,9 +6166,13 @@
                     "value": 15,
                     "content": {
                       "type": "PATTERN",
-                      "value": "[^\"\\\\\\$]+"
+                      "value": "[^\"\\\\\\$\\x00\\r\\n]+"
                     }
                   }
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_double_quoted_eol"
                 },
                 {
                   "type": "ALIAS",
@@ -6196,6 +6205,17 @@
         ]
       }
     },
+    "_single_quoted_content": {
+      "type": "IMMEDIATE_TOKEN",
+      "content": {
+        "type": "PREC",
+        "value": 15,
+        "content": {
+          "type": "PATTERN",
+          "value": "[^'\\\\\\x00\\r\\n]+"
+        }
+      }
+    },
     "single_quoted_string": {
       "type": "PREC_DYNAMIC",
       "value": -1,
@@ -6212,11 +6232,12 @@
               "type": "CHOICE",
               "members": [
                 {
-                  "type": "IMMEDIATE_TOKEN",
-                  "content": {
-                    "type": "PATTERN",
-                    "value": "[^'\\\\\\x00]+"
-                  }
+                  "type": "SYMBOL",
+                  "name": "_single_quoted_content"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_single_quoted_eol"
                 },
                 {
                   "type": "ALIAS",
@@ -6259,11 +6280,12 @@
               "type": "CHOICE",
               "members": [
                 {
-                  "type": "IMMEDIATE_TOKEN",
-                  "content": {
-                    "type": "PATTERN",
-                    "value": "[^'\\\\\\x00]+"
-                  }
+                  "type": "SYMBOL",
+                  "name": "_single_quoted_content"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_single_quoted_eol"
                 },
                 {
                   "type": "ALIAS",
@@ -7337,6 +7359,14 @@
     {
       "type": "SYMBOL",
       "name": "_dedent"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_double_quoted_eol"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_single_quoted_eol"
     },
     {
       "type": "SYMBOL",

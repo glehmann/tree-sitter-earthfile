@@ -1,6 +1,8 @@
 #include "tree_sitter/alloc.h"
 #include "tree_sitter/parser.h"
 
+#include <string.h>
+
 // The scanner gives the layout of the lines to the grammar:
 //
 // - _eol ends a line. A line that only holds a comment still ends with an
@@ -10,6 +12,10 @@
 //   not matter. A comment line takes the indentation of the next line that
 //   holds more than a comment, so that a comment at the start of a line
 //   does not close the body of a target.
+// - _double_quoted_eol and _single_quoted_eol are the line ends inside a quoted
+//   string. When the string misses its closing quote, the scanner emits an
+//   _eol instead. The parser then sees the error at the end of the line, and
+//   inserts the missing quote, instead of reading the next lines as a string.
 // - _error_sentinel is never valid in the grammar. Tree-sitter marks every
 //   token as valid during error recovery, so a valid _error_sentinel tells
 //   the scanner that the parser is recovering from an error.
@@ -25,6 +31,8 @@ enum TokenType {
   EOL,
   INDENT,
   DEDENT,
+  DOUBLE_QUOTED_EOL,
+  SINGLE_QUOTED_EOL,
   ERROR_SENTINEL,
 };
 
@@ -103,11 +111,14 @@ static bool next_line_is_indented(TSLexer *lexer, bool *blank_lines) {
 
 static inline bool is_letter(int32_t c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
 
+static inline bool is_identifier_char(int32_t c) {
+  return is_letter(c) || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_';
+}
+
 // Tell whether the line is the header of a target, like "foo:" or "FOO:".
-// The line must start with a letter.
+// The lexer must be in or after the name of the target.
 static bool line_is_target_header(TSLexer *lexer) {
-  while (is_letter(lexer->lookahead) || (lexer->lookahead >= '0' && lexer->lookahead <= '9') ||
-         lexer->lookahead == '.' || lexer->lookahead == '-' || lexer->lookahead == '_') {
+  while (is_identifier_char(lexer->lookahead)) {
     advance(lexer);
   }
   if (lexer->lookahead != ':') {
@@ -120,11 +131,121 @@ static bool line_is_target_header(TSLexer *lexer) {
   return lexer->eof(lexer) || is_line_ending(lexer->lookahead) || lexer->lookahead == '#';
 }
 
+// The first word of each command, and of the other lines of the blocks.
+static const char *const KEYWORDS[] = {
+    "ADD", "ARG", "BUILD", "CACHE", "CATCH", "CMD", "COMMAND", "COPY", "DO", "ELSE", "END", "ENTRYPOINT",
+    "ENV", "EXPOSE", "FINALLY", "FOR", "FROM", "FUNCTION", "GIT", "HEALTHCHECK", "HOST", "IF", "IMPORT",
+    "LABEL", "LET", "LOCALLY", "ONBUILD", "PIPELINE", "PROJECT", "RUN", "SAVE", "SET", "SHELL", "STOPSIGNAL",
+    "TRIGGER", "TRY", "USER", "VERSION", "VOLUME", "WAIT", "WITH", "WORKDIR",
+};
+
+// Tell whether the line starts with a command, or is the header of a target.
+static bool line_is_statement(TSLexer *lexer, bool indented) {
+  char word[16];
+  unsigned length = 0;
+  if (!is_letter(lexer->lookahead)) {
+    return false;
+  }
+  while (is_identifier_char(lexer->lookahead) && length < sizeof(word) - 1) {
+    word[length++] = (char)lexer->lookahead;
+    advance(lexer);
+  }
+  word[length] = '\0';
+  if (is_blank(lexer->lookahead) || is_line_ending(lexer->lookahead) || lexer->eof(lexer)) {
+    for (unsigned i = 0; i < sizeof(KEYWORDS) / sizeof(KEYWORDS[0]); i++) {
+      if (strcmp(word, KEYWORDS[i]) == 0) {
+        return true;
+      }
+    }
+  }
+  return !indented && line_is_target_header(lexer);
+}
+
+// Tell whether a quoted string goes on after a line end, or misses its closing
+// quote. The lexer must be at the start of a line.
+//
+// A string may span several lines, and may even hold an Earthfile. The
+// function takes the quote as missing when the next line starts a command or
+// a target, and the next quote does not exist or looks like the start of
+// another string: "RUN echo "foo"" rather than "RUN foo" > Earthfile".
+static bool string_goes_on(TSLexer *lexer, int32_t quote) {
+  bool indented = false;
+  // The blank lines and the comments may be in the string or after it.
+  while (is_blank(lexer->lookahead) || is_line_ending(lexer->lookahead) || lexer->lookahead == '#') {
+    indented = is_blank(lexer->lookahead);
+    if (lexer->lookahead == '#') {
+      bool after_letter = false;
+      while (!lexer->eof(lexer) && !is_line_ending(lexer->lookahead)) {
+        bool is_quote = lexer->lookahead == quote;
+        bool apostrophe = is_quote && after_letter;
+        after_letter = is_letter(lexer->lookahead);
+        advance(lexer);
+        // The line is not a comment if it closes the string, but the
+        // apostrophe of "isn't" does not close it.
+        if (is_quote && !(apostrophe && is_letter(lexer->lookahead))) {
+          return true;
+        }
+      }
+    } else {
+      advance(lexer);
+    }
+  }
+  if (lexer->eof(lexer)) {
+    return false;
+  }
+  if (!line_is_statement(lexer, indented)) {
+    return true;
+  }
+  int32_t previous = ' ';
+  bool line_start = false;
+  while (!lexer->eof(lexer) && lexer->lookahead != quote) {
+    if (line_start && lexer->lookahead == '#') {
+      // An apostrophe in a comment is not a quote.
+      while (!lexer->eof(lexer) && !is_line_ending(lexer->lookahead)) {
+        advance(lexer);
+      }
+      continue;
+    }
+    line_start = is_line_ending(lexer->lookahead) || (line_start && is_blank(lexer->lookahead));
+    previous = lexer->lookahead;
+    advance(lexer);
+    if (previous == '\\' && !lexer->eof(lexer)) {
+      line_start = is_line_ending(lexer->lookahead);
+      advance(lexer);
+    }
+  }
+  if (lexer->eof(lexer)) {
+    return false;
+  }
+  // A quote alone at the start of a line closes a string. Elsewhere, a quote
+  // opens a string when it is at the start of a word.
+  return line_start || !(is_blank(previous) || previous == '=' || previous == '(' || previous == '[' ||
+                         previous == ',' || previous == '"' || previous == '\'');
+}
+
 bool tree_sitter_earthfile_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
   Scanner *scanner = payload;
   bool recovering = valid_symbols[ERROR_SENTINEL];
   // The tokens have no width unless the scanner marks a later end.
   lexer->mark_end(lexer);
+
+  // Inside a quoted string, only the line ends matter.
+  if (!recovering && (valid_symbols[DOUBLE_QUOTED_EOL] || valid_symbols[SINGLE_QUOTED_EOL])) {
+    bool is_double = valid_symbols[DOUBLE_QUOTED_EOL];
+    if (lexer->eof(lexer) && lexer->get_column(lexer) > 0 && !scanner->eof_eol) {
+      scanner->eof_eol = true;
+      lexer->result_symbol = EOL;
+      return true;
+    }
+    if (!is_line_ending(lexer->lookahead)) {
+      return false;
+    }
+    advance_line_ending(lexer);
+    lexer->mark_end(lexer);
+    lexer->result_symbol =
+        !string_goes_on(lexer, is_double ? '"' : '\'') ? EOL : is_double ? DOUBLE_QUOTED_EOL : SINGLE_QUOTED_EOL;
+    return true;
+  }
 
   // At the start of a line, open or close the body of a target.
   if (lexer->get_column(lexer) == 0 && !recovering && (valid_symbols[INDENT] || valid_symbols[DEDENT])) {

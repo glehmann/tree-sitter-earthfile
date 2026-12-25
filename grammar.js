@@ -62,7 +62,16 @@ module.exports = grammar({
 
   // The scanner ends the lines, and opens and closes the bodies of the
   // targets. A line ending is not an extra: a command ends with its line.
-  externals: ($) => [$._eol, $._indent, $._dedent, $._error_sentinel],
+  // In a quoted string, a line end is a token of its own, so that the scanner
+  // can end the line of a string that misses its closing quote.
+  externals: ($) => [
+    $._eol,
+    $._indent,
+    $._dedent,
+    $._double_quoted_eol,
+    $._single_quoted_eol,
+    $._error_sentinel,
+  ],
 
   extras: ($) => [/[ \t\f]+/, $.line_continuation, $.comment, $.line_continuation_comment],
 
@@ -559,8 +568,18 @@ module.exports = grammar({
           $._string_base,
           ...extra_tokens("\"'"),
           $._immediate_escape_sequence,
-          seq('"', repeat(choice(token.immediate(prec(15, /[^"\\]+/)), $._immediate_escape_sequence)), '"'),
-          seq("'", repeat(choice(token.immediate(prec(15, /[^'\\]+/)), $._immediate_escape_sequence)), "'"),
+          seq(
+            '"',
+            repeat(
+              choice(
+                token.immediate(prec(15, /[^"\\\x00\r\n]+/)),
+                $._double_quoted_eol,
+                $._immediate_escape_sequence,
+              ),
+            ),
+            '"',
+          ),
+          seq("'", repeat(choice($._single_quoted_content, $._single_quoted_eol, $._immediate_escape_sequence)), "'"),
         ),
       ),
     string_array: ($) =>
@@ -740,7 +759,8 @@ module.exports = grammar({
           '"',
           repeat(
             choice(
-              token.immediate(prec(15, /[^"\\\$]+/)),
+              token.immediate(prec(15, /[^"\\\$\x00\r\n]+/)),
+              $._double_quoted_eol,
               alias($._immediate_escape_sequence, $.escape_sequence),
               alias($._immediate_expansion, $.expansion),
             ),
@@ -755,7 +775,8 @@ module.exports = grammar({
           token.immediate('"'),
           repeat(
             choice(
-              token.immediate(prec(15, /[^"\\\$]+/)),
+              token.immediate(prec(15, /[^"\\\$\x00\r\n]+/)),
+              $._double_quoted_eol,
               alias($._immediate_escape_sequence, $.escape_sequence),
               alias($._immediate_expansion, $.expansion),
             ),
@@ -763,14 +784,23 @@ module.exports = grammar({
           token.immediate('"'),
         ),
       ),
-    // Like in Earthly, a single-quoted string may span several lines. Its
-    // content excludes \0, which the lexer reads at the end of the file.
+    // Its precedence is higher than the one of comment, so that a line of the
+    // string may start with a #. It excludes \0, which the lexer reads at the
+    // end of the file.
+    _single_quoted_content: (_) => token.immediate(prec(15, /[^'\\\x00\r\n]+/)),
+    // Like in Earthly, a single-quoted string may span several lines.
     single_quoted_string: ($) =>
       prec.dynamic(
         -1,
         seq(
           "'",
-          repeat(choice(token.immediate(/[^'\\\x00]+/), alias($._immediate_escape_sequence, $.escape_sequence))),
+          repeat(
+            choice(
+              $._single_quoted_content,
+              $._single_quoted_eol,
+              alias($._immediate_escape_sequence, $.escape_sequence),
+            ),
+          ),
           token.immediate("'"),
         ),
       ),
@@ -779,7 +809,13 @@ module.exports = grammar({
         2,
         seq(
           token.immediate("'"),
-          repeat(choice(token.immediate(/[^'\\\x00]+/), alias($._immediate_escape_sequence, $.escape_sequence))),
+          repeat(
+            choice(
+              $._single_quoted_content,
+              $._single_quoted_eol,
+              alias($._immediate_escape_sequence, $.escape_sequence),
+            ),
+          ),
           token.immediate("'"),
         ),
       ),

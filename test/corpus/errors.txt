@@ -52,3 +52,118 @@ baz:
         (block
           (run_command
             command: (shell_fragment)))))
+
+
+==================
+command without its argument
+==================
+
+cross:
+    ARG 
+    FROM --platform=$NATIVEPLATFORM rust:1.96-slim
+    RUN a
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (ERROR)
+        (block
+          (from_command
+            options: (options
+              (platform
+                value: (string
+                  (unquoted_string
+                    (expansion
+                      (variable))))))
+            (image_spec
+              name: (image_name)
+              tag: (image_tag)))
+          (run_command
+            command: (shell_fragment)))))
+
+
+==================
+double-quoted string without closing quote
+==================
+
+foo:
+    RUN echo "a
+    RUN echo "b"
+bar:
+    WORKDIR "c
+    RUN d
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (run_command
+            command: (shell_fragment)
+            (ERROR))
+          (run_command
+            command: (shell_fragment))))
+      (target
+        name: (identifier)
+        (block
+          (workdir_command
+            (string
+              (double_quoted_string
+                (MISSING """))))
+          (run_command
+            command: (shell_fragment)))))
+
+
+==================
+single-quoted string without closing quote
+==================
+
+foo:
+    WORKDIR 'a
+    # it isn't closed
+    RUN echo 'b'
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (workdir_command
+            (string
+              (single_quoted_string
+                (MISSING "'"))))
+          (comment)
+          (run_command
+            command: (shell_fragment)))))
+
+
+==================
+quoted string that holds an Earthfile
+==================
+
+foo:
+    RUN echo "FROM alpine
+# comment
+bar:
+    RUN b
+    COPY c d" > Earthfile
+    RUN echo 'FROM alpine
+# comment
+bar:
+    RUN b
+' > Earthfile
+
+---
+
+    (source_file
+      (target
+        name: (identifier)
+        (block
+          (run_command
+            command: (shell_fragment))
+          (run_command
+            command: (shell_fragment)))))
