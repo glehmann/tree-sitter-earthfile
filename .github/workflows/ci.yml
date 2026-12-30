@@ -29,7 +29,7 @@ jobs:
       # The v1 tag cannot read the configuration path of tree-sitter 0.26 and
       # later, which prints it on stderr. The v2 tag can.
       - uses: tree-sitter/setup-action/cli@faab9a23fa6195da0f1cf868219cc1e89f238d3d # v2
-      - uses: tree-sitter/parser-test-action@aba4a3de737f86f8ce83be38166a1ab521d4c960 # v2
+      - uses: tree-sitter/parser-test-action@92e35c06b51ea26c80ffbd3cc8d9286d9110df17 # v3
         with:
           test-node: true
           test-rust: ${{ matrix.os != 'windows-2022' }}
